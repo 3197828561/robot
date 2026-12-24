@@ -8,22 +8,39 @@ import org.junit.Test
 class AppUpdatePolicyTest {
     @Test
     fun newerOptionalVersionIsAvailable() {
-        val decision = AppUpdatePolicy.decide(3, release(versionCode = 4))
+        val decision = AppUpdatePolicy.decide(3, "test", release(versionCode = 4))
         assertTrue(decision.available)
         assertFalse(decision.mandatory)
     }
 
     @Test
     fun minimumSupportedVersionForcesUpdate() {
-        val decision = AppUpdatePolicy.decide(3, release(versionCode = 5, minimum = 4))
+        val decision = AppUpdatePolicy.decide(3, "test", release(versionCode = 5, minimum = 4))
         assertTrue(decision.mandatory)
     }
 
     @Test
     fun sameVersionDoesNotUpdate() {
-        val decision = AppUpdatePolicy.decide(3, release(versionCode = 3, mandatory = true))
+        val decision = AppUpdatePolicy.decide(3, "test", release(versionCode = 3, mandatory = true))
         assertFalse(decision.available)
         assertFalse(decision.mandatory)
+    }
+
+    @Test
+    fun channelsNeverCrossEvenForMandatoryUpdates() {
+        for (installed in listOf("debug", "test", "stable")) {
+            for (published in listOf("debug", "test", "stable")) {
+                val decision = AppUpdatePolicy.decide(3, installed,
+                    release(5, minimum = 4, mandatory = true).copy(channel = published))
+                org.junit.Assert.assertEquals(installed == published, decision.available)
+                org.junit.Assert.assertEquals(installed == published, decision.mandatory)
+            }
+        }
+    }
+
+    @Test
+    fun olderVersionDoesNotDowngrade() {
+        assertFalse(AppUpdatePolicy.decide(3, "test", release(2)).available)
     }
 
     private fun release(

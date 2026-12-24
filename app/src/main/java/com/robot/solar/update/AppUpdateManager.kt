@@ -15,6 +15,7 @@ import com.robot.solar.BuildConfig
 import com.robot.solar.data.session.SessionManager
 import com.robot.solar.network.http.ApiClient
 import com.robot.solar.network.http.dto.AppReleaseDto
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,7 +29,7 @@ class AppUpdateManager(private val activity: AppCompatActivity) {
     private var checking = false
     private var pendingApk: File? = null
 
-    fun check() {
+    fun check(manual: Boolean = false) {
         if (checking || session.accessToken.isNullOrBlank()) return
         checking = true
         activity.lifecycleScope.launch {
@@ -36,12 +37,17 @@ class AppUpdateManager(private val activity: AppCompatActivity) {
                 val release = withContext(Dispatchers.IO) {
                     ApiClient.getService(session).getLatestAppRelease(BuildConfig.APP_UPDATE_CHANNEL)
                 }
-                val decision = AppUpdatePolicy.decide(BuildConfig.VERSION_CODE.toLong(), release)
-                if (decision.available && shouldPrompt(release, decision.mandatory)) {
+                require(release.channel == BuildConfig.APP_UPDATE_CHANNEL) { "更新渠道不匹配" }
+                val decision = AppUpdatePolicy.decide(BuildConfig.VERSION_CODE.toLong(), BuildConfig.APP_UPDATE_CHANNEL, release)
+                if (decision.available && (manual || shouldPrompt(release, decision.mandatory))) {
                     showPrompt(release, decision.mandatory)
+                } else if (manual && !decision.available) {
+                    Toast.makeText(activity, "当前已是本渠道最新版本", Toast.LENGTH_SHORT).show()
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
-                // Update checks must not block normal device operation when the service is unavailable.
+                if (manual) Toast.makeText(activity, "暂时无法检查更新，请稍后重试", Toast.LENGTH_SHORT).show()
             } finally {
                 checking = false
             }
@@ -93,6 +99,7 @@ class AppUpdateManager(private val activity: AppCompatActivity) {
     }
 
     private suspend fun downloadAndVerify(release: AppReleaseDto): File {
+        require(release.channel == BuildConfig.APP_UPDATE_CHANNEL) { "更新渠道不匹配" }
         require(release.fileSizeBytes in 1..MAX_APK_BYTES) { "更新包大小异常" }
         val response = ApiClient.getService(session)
             .downloadAppRelease(release.channel, release.versionCode)

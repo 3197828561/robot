@@ -1,6 +1,6 @@
 # App 操作说明
 
-更新日期：2026-10-12
+更新日期：2026-12-24
 
 本文按用户操作顺序记录：前提、按钮、后端接口、字段取值、界面展示、操作之后的反应。接口仍是 V3 未覆盖部分、V4.3、V5、V6。MQTT 消息 `version` 固定 `"1.0"`。当前设备只有 `crawler/crawler_00000001`。
 
@@ -124,7 +124,7 @@ HTTP 基址为 `BuildConfig.API_BASE_URL`。MQTT 主题为 `device/{productType}
 | Wi-Fi配置 | 按钮禁用 | 页面实现为 `GET/PUT /api/devices/{id}/wifi`，当前不开放 | 「Wi-Fi配置和固件升级暂不可用」 | 不能据此认为机器人已改网 |
 | Robot固件升级 | 按钮禁用 | `GET /api/firmware/latest`、`POST /api/firmware/upgrade` 尚未形成执行闭环 | 同上 | 不能据此认为升级完成 |
 | 关于、版本与App更新 | 任意 | 打开关于页 | 版本名称、编号、渠道、构建提交 | — |
-| 检查App更新 | 在关于页 | `GET /api/app-releases/{channel}/latest`，下载 `.../content` | 发现新版本或保持沉默 | 校验大小、SHA-256、包名、版本和签名后再安装 |
+| 检查App更新 | 在关于页 | `GET /api/app-releases/{channel}/latest`，下载 `.../content` | 手动检查提示新版本、已是本渠道最新或暂时失败 | 仅接受本渠道；校验大小、SHA-256、包名、版本和签名后再安装 |
 | 账号与设备 | 任意 | 无 | 回到设备列表 | 不是退出登录 |
 
 主控温度对应 `status.rk3588CpuTemperatureCelsius`，单位 °C。界面只写「主控温度」。
@@ -169,3 +169,5 @@ HTTP 基址为 `BuildConfig.API_BASE_URL`。MQTT 主题为 `device/{productType}
 - 不把本轮标为三方联调通过，也不把 feature 合入 `develop`。
 - Wi-Fi 和固件保持不可用。
 - 平板目前只在 `2560 × 1600` 模拟器核对登录页，不是甲方平板真机。
+
+Debug 固定检查 debug，Test 检查 test；自动检查在进入设备列表时执行。手动检查会重新提示之前选择“稍后”的版本。新版指南尚未实现部分见 [系统审查](../changes/2026-12-24-channel-and-system-review.md)。

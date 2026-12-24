@@ -1,6 +1,13 @@
 # Android App 当前状态
 
-更新日期：2026-12-24（IDE 配置管理与登录提示修正）
+更新日期：2026-12-24（更新渠道修正与系统审查）
+
+## 更新渠道与审查
+
+- Debug 固定检查 debug；Release 默认 test，仅允许 test/stable；客户端拒绝跨渠道更新。
+- 手动检查支持重新提示已跳过版本，并反馈无更新/失败；自动检查不妨碍设备操作。
+- 新指南 P0–P3 本轮仍不实现，详细缺口、线上版本和验收方案见 [系统审查](changes/2026-12-24-channel-and-system-review.md)。
+- 修正尚未发布，线上 Debug/Test 仍为 100018/100017（旧提交 3ebc02cd）；Stable 无版本。
 
 ## 登录提示修正
 
@@ -40,7 +47,7 @@
 - 从登录到每个按钮的前提、接口、取值、展示和操作后反应见 [app-readme/README.md](app-readme/README.md)；
 - 本地结构化日志、作业记录、关于与版本页面；
 - Wi-Fi 配置和固件升级入口保持禁用，等待 Robot 执行闭环；
-- `test`/`stable` App 更新渠道、固定签名、HTTPS 下载和安装前校验。
+- `debug`/`test`/`stable` App 更新渠道、固定签名、HTTPS 下载和安装前校验。
 
 ## 当前验证结果
 
@@ -50,9 +57,10 @@
 2026-12-24 testDebugUnitTest：通过
 2026-12-24 lintDebug：通过
 2026-12-24 assembleDebug：通过
+2026-12-24 generateReleaseBuildConfig：通过；Debug=debug，Release=test
 ```
 
-可安装调试包：`app/build/outputs/apk/debug/app-debug.apk`。Debug 包开启控制门禁旁路，测试人员应安装 `test` 渠道 Release 包。
+可安装调试包：`app/build/outputs/apk/debug/app-debug.apk`。Debug 包供机器人联调并放宽任务门禁；验收人员安装 `test` 渠道 Release 包。两个渠道都保留遥控安全门禁。
 
 历史界面验证记录（本轮未重新验收）：
 

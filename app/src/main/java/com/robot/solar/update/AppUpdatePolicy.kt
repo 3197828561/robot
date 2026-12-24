@@ -8,10 +8,10 @@ data class UpdateDecision(
 )
 
 object AppUpdatePolicy {
-    fun decide(currentVersionCode: Long, release: AppReleaseDto): UpdateDecision =
+    fun decide(currentVersionCode: Long, expectedChannel: String, release: AppReleaseDto): UpdateDecision =
         UpdateDecision(
-            available = release.versionCode > currentVersionCode,
-            mandatory = release.versionCode > currentVersionCode &&
+            available = release.channel == expectedChannel && release.versionCode > currentVersionCode,
+            mandatory = release.channel == expectedChannel && release.versionCode > currentVersionCode &&
                 (release.mandatory || currentVersionCode < release.minSupportedVersionCode)
         )
 }

@@ -34,3 +34,7 @@
 - [App 操作说明](app-readme/README.md)：从登录到每个按钮的前提、接口、字段值、展示和操作后反应。
 
 既有实现遵循 V1–V6 当前有效定义；新功能以 2026-12 指南覆盖的专项契约为准，MQTT payload version 仍为 `1.0`。
+
+## 渠道与全链路审查
+
+见 [2026-12-24 渠道与系统审查](changes/2026-12-24-channel-and-system-review.md)：本轮修正 Debug/Test 更新隔离，新版指南 P0–P3 保持待开发。

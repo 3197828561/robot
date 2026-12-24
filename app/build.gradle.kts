@@ -18,6 +18,8 @@ fun prop(key: String, default: String): String =
         ?: System.getenv(key.uppercase().replace('.', '_'))
         ?: localProperties.getProperty(key, default)).replace("\"", "\\\"")
 
+val releaseUpdateChannel = prop("app.update.channel", "test")
+
 val appVersionCode = prop("app.version.code", "3").toInt()
 val appVersionName = prop("app.version.name", "1.2.0")
 val apiBaseUrl = prop("api.base.url", "http://10.0.2.2/api")
@@ -55,7 +57,6 @@ android {
         buildConfigField("String", "MQTT_DEFAULT_PRODUCT_TYPE", "\"${prop("mqtt.product_type", "crawler")}\"")
         buildConfigField("String", "MQTT_DEFAULT_DEVICE_ID", "\"${prop("mqtt.default_device_id", "crawler_00000001")}\"")
         buildConfigField("String", "MISSION_COMMAND_API_CAPABILITY", "\"mission_command_v2\"")
-        buildConfigField("String", "APP_UPDATE_CHANNEL", "\"${prop("app.update.channel", "test")}\"")
         buildConfigField("String", "BUILD_GIT_COMMIT", "\"${prop("app.git.commit", "local")}\"")
     }
 
@@ -72,6 +73,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("String", "APP_UPDATE_CHANNEL", "\"debug\"")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "光伏机器人调试")
@@ -82,6 +84,7 @@ android {
             }
         }
         release {
+            buildConfigField("String", "APP_UPDATE_CHANNEL", "\"$releaseUpdateChannel\"")
             isMinifyEnabled = false
             manifestPlaceholders["usesCleartextTraffic"] = "false"
             if (releaseSigningReady) {
@@ -110,6 +113,9 @@ android {
 tasks.configureEach {
     if (name == "preReleaseBuild") {
         doFirst {
+            check(releaseUpdateChannel in setOf("test", "stable")) {
+                "Release builds require app.update.channel=test or stable"
+            }
             check(apiBaseUrl.startsWith("https://")) {
                 "Release builds require an HTTPS api.base.url"
             }

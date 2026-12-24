@@ -3,8 +3,8 @@
 本清单用于把一个 App 提交从“代码完成”推进到“测试包可交付”和“三方联调通过”。产品要求
 见 [正式化产品需求](requirements/app-formalization-product-requirements.md)。
 
-当前状态（2026-10-12）：`debug`/`test` 已发布，`stable` 尚未发布；Robot 实机联合证据
-仍未齐，因此合入 `develop` 和稳定渠道的门禁仍未通过。
+当前状态（2026-12-24）：线上 `debug`/`test` 为旧版本 100018/100017，`stable` 尚未发布。主线已按负责人要求同步；新版指南尚未实现，Robot 实机联合证据未齐，不代表稳定发布验收通过。
+渠道修正与差距见 [系统审查](changes/2026-12-24-channel-and-system-review.md)。
 
 ## 1. App 开发交付
 

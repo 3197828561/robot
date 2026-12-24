@@ -22,7 +22,7 @@ class AboutActivity : AppCompatActivity() {
         binding.tvVersionCode.text = "版本编号：${BuildConfig.VERSION_CODE}"
         binding.tvChannel.text = "更新渠道：${BuildConfig.APP_UPDATE_CHANNEL}"
         binding.tvCommit.text = "构建提交：${BuildConfig.BUILD_GIT_COMMIT.take(12)}"
-        binding.btnCheckUpdate.setOnClickListener { appUpdateManager.check() }
+        binding.btnCheckUpdate.setOnClickListener { appUpdateManager.check(manual = true) }
     }
 
     override fun onResume() {

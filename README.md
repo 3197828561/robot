@@ -105,14 +105,18 @@ ANDROID_KEY_PASSWORD=replace-me
 
 ## App 更新渠道
 
-- `debug`：与 `test` 并存的控制门禁对照包；
-- `test`：多人开发合入 `develop` 后的共享联调包；
+- `debug`：机器人联调包，与 Test 并存，固定只检查 debug 更新；
+- `test`：Release 构建的验收测试渠道，严格状态门禁，只检查 test 更新；
 - `stable`：完成实机联调后的稳定包。
 
 ```powershell
 .\tools\configure-distribution-secrets.ps1
-.\tools\publish-test-app.ps1
+# 在 GitHub Actions 的 Build and publish Android App 页面，显式选择分支和 debug/test 渠道。
+# 旧 publish-test-app.ps1 默认分支已删除，含过时等待/下载流程，暂不使用。
 ```
+
+渠道修正、当前线上版本和新版需求差距见 [系统审查](docs/changes/2026-12-24-channel-and-system-review.md)。
+本地 Debug 构建不会上传云端；分发包需保持固定签名和递增 versionCode。
 
 `configure-distribution-secrets.ps1` 会在忽略目录生成
 `.local-tools/config/distribution-secrets.env`，格式为：
