@@ -18,6 +18,8 @@
 
 ## 开发基线
 
+- 当前新功能分支：`feature/2026-12-24-app-protocol-update`，源自 `develop@3fbc7ff`；`main` 与 `develop` 同步基线均为 `3fbc7ff`。
+- 新需求为 `docs/requirements/26.12.22_app_update_guide.md`，本轮仅纳入原文及范围说明，未实现新功能。
 - 长期分支：`develop` 与 `main`；本轮按负责人要求将既有最新实现同步至两条主线；
 - 整理前 App 基线：`91c865f`；本轮包含已验证的登录 422 提示修正；
 - 当前唯一有效联调设备：`crawler_00000001`；

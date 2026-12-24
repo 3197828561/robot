@@ -7,6 +7,9 @@
 
 ## 当前需求基线
 
+- 新一轮开发分支：`feature/2026-12-24-app-protocol-update`，从已同步的 `develop` 创建。
+- 新需求：[2026-12 App 配合改造指南](docs/requirements/26.12.22_app_update_guide.md)。本轮仅纳入需求，尚未实现；开发范围见 [本轮开发说明](docs/changes/2026-12-24-app-protocol-update.md)。
+- 以下是既有实现基线，新指南覆盖的行为需在本轮功能开发中迁移：
 - 基础 UI、账号、设备和通用接口：V3 未被后续覆盖的部分；
 - 任务命令、根任务和内部子任务：V4.3；
 - 地图上传、激活、查询和缓存：V5 Map V2；
@@ -36,7 +39,7 @@ tools/publish-test-app.ps1   测试渠道发布与验签
 - Android SDK Platform 35、对应 Build Tools、Platform Tools；
 - Git。Android Studio 不是命令行构建必需项，但推荐用于 SDK 管理和真机调试。
 
-### 从 GitHub 获取当前联调分支
+### 从 GitHub 获取开发基线
 
 ```powershell
 git clone git@github.com:3197828561/robot.git

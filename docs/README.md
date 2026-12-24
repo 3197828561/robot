@@ -7,6 +7,9 @@
 
 ## `requirements/`
 
+新一轮需求是 [26.12.22_app_update_guide.md](requirements/26.12.22_app_update_guide.md)，正文更新日期为 2026-12-18；本轮只归档原文，未实现新增功能。
+对应分支为 `feature/2026-12-24-app-protocol-update`，范围和验收入口见 [开发说明](changes/2026-12-24-app-protocol-update.md)。
+
 保存 V1–V6 需求原文，不直接改写历史版本。冲突时按最新专项文档解释：
 
 - V3：未被后续文档覆盖的基础 App 契约；
@@ -30,4 +33,4 @@
 - [App 正式交付清单](app-delivery-checklist.md)：App、Cloud、Robot、测试人员每次需要提供的交付物。
 - [App 操作说明](app-readme/README.md)：从登录到每个按钮的前提、接口、字段值、展示和操作后反应。
 
-正式化文档不新增接口版本。所有通信仍以 V1–V6 当前有效定义为准。
+既有实现遵循 V1–V6 当前有效定义；新功能以 2026-12 指南覆盖的专项契约为准，MQTT payload version 仍为 `1.0`。
