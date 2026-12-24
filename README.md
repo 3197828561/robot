@@ -3,7 +3,7 @@
 光伏清洁机器人 Android 客户端。本仓库只保留 App 代码、App 测试、V1–V6 需求原文和 App 侧实现记录。
 
 本仓库可以独立克隆、配置、测试和构建，不要求与任何其他仓库放在同一父目录。当前联调分支
-为 `feature/app-update-channel`；准确版本以该远端分支 HEAD 为准。
+已归并到 `develop` 和 `main`；后续功能从 `develop` 创建日期与功能命名的分支。
 
 ## 当前需求基线
 
@@ -41,7 +41,7 @@ tools/publish-test-app.ps1   测试渠道发布与验签
 ```powershell
 git clone git@github.com:3197828561/robot.git
 Set-Location robot
-git switch feature/app-update-channel
+git switch develop
 Copy-Item local.properties.example local.properties
 ```
 
@@ -168,14 +168,14 @@ APP_DOWNLOAD_PASSWORD=replace-me
   `/api/app-releases/{channel}/latest`；详细请求和字段已完整记录在本仓库 `docs/app-readme/`。
 - Robot 合约：MQTT Topic、QoS、payload、Map V2 和实机验收要求已完整记录在
   `docs/app-handoff.md`、`docs/app-readme/field-mapping.md` 与 `docs/requirements/`。
-- 未取得 Robot、Cloud、MQTT 和 App 真实链路证据的 feature 不得合入 `develop`。
+- 本轮按负责人要求将既有实现归并主线；仓库同步不代表 Robot、Cloud、MQTT 和 App 联合验收通过，稳定发布仍需完整证据。
 
 ## 分支规范
 
 - `main`：稳定发布；
 - `develop`：日常集成；
 - `feature/*`：功能开发，经 PR 合入 `develop`；
-- 当前联调分支：`feature/app-update-channel`。
+- 新功能命名：`feature/YYYY-MM-DD-功能英文名称`；旧功能分支以 `archive/YYYY-MM-DD/分支名称` 标签保留后清理。
 
 开发者从 `develop` 创建 `feature/<topic>`，推送后只运行 CI；通过评审和联调后以 PR 合入
 `develop`，由 `develop` 自动发布 test。稳定版本从 `main` 上已包含的提交创建 `v*` 标签；

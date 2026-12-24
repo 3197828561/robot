@@ -51,6 +51,7 @@ internal object LoginErrorMessage {
     fun from(error: Throwable): String = when {
         error is HttpException && error.code() == 401 -> "账号或密码错误"
         error is HttpException && error.code() == 403 -> "账号已停用或没有登录权限"
+        error is HttpException && error.code() == 422 -> "登录信息格式不正确，请检查邮箱地址后重试"
         error is IOException -> "无法连接服务器，请检查网络后重试"
         else -> "登录服务暂时不可用，请稍后重试"
     }
