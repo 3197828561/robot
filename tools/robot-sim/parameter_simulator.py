@@ -205,7 +205,7 @@ def run_mqtt(args):
     inbox = queue.Queue()
     subscribed = threading.Event()
     ready_token = str(uuid.uuid4())
-    process = subprocess.Popen([sub, *common, "-q", "1", "-t", prefix + "/param", "-t", prefix + "/_sim_ready", "-F", "%t %p"],
+    process = subprocess.Popen([sub, *common, "-W", str(args.seconds + 5), "-q", "1", "-t", prefix + "/param", "-t", prefix + "/_sim_ready", "-F", "%t %p"],
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8")
     def read():
         for line in process.stdout:

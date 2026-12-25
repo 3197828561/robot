@@ -97,7 +97,11 @@ class ParameterMqttTest(unittest.TestCase):
             finally:
                 for proc in reversed(processes):
                     if proc.poll() is None:
-                        proc.terminate()
+                        if os.name == "nt":
+                            # Terminate the simulator's CLI child as well as the Python parent.
+                            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+                        else:
+                            proc.terminate()
                         try:
                             proc.wait(timeout=3)
                         except subprocess.TimeoutExpired:
