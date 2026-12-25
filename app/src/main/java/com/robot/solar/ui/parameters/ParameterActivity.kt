@@ -1,6 +1,7 @@
 package com.robot.solar.ui.parameters
 
 import android.os.Bundle
+import android.view.View
 import android.graphics.Color
 import android.widget.*
 import androidx.activity.viewModels
@@ -35,6 +36,7 @@ class ParameterActivity : AppCompatActivity() {
         val selector = Spinner(this).apply {
             adapter = ArrayAdapter(this@ParameterActivity, android.R.layout.simple_spinner_dropdown_item, listOf("任务与车库", "视觉检测"))
             form.addView(this)
+            setSelection(nodes.indexOf(model.selectedNode).coerceAtLeast(0))
         }
         val query = button("读取配置与运行值")
         val retry = button("重试原请求")
@@ -42,9 +44,19 @@ class ParameterActivity : AppCompatActivity() {
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; form.addView(this) }
         val save = button("保存选中参数")
         var rendered: ParameterAck? = null
-        query.setOnClickListener {
+        fun querySelectedNode() {
             val node = nodes[selector.selectedItemPosition]
             model.query(node, ManagedParameters.entries.filter { it.node == node }.map { it.name })
+        }
+        query.setOnClickListener {
+            querySelectedNode()
+        }
+        selector.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (model.selectNode(nodes[position]) && model.state.value?.ack == null &&
+                    model.state.value?.busy != true && model.state.value?.retry != true) querySelectedNode()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
         retry.setOnClickListener { model.retry() }
         save.setOnClickListener {
@@ -63,22 +75,29 @@ class ParameterActivity : AppCompatActivity() {
         model.state.observe(this) { state ->
             summary.text = state.message
             query.isEnabled = !state.busy
-            selector.isEnabled = !state.busy
+            query.text = if (state.retry) "重新读取当前值" else "读取配置与运行值"
+            selector.isEnabled = !state.busy && !state.retry
             retry.isEnabled = state.retry && !state.busy
-            save.isEnabled = model.canConfigure && !state.busy && editors.isNotEmpty()
+            save.isEnabled = model.canConfigure && !state.busy && !state.retry && editors.isNotEmpty()
             val ack = state.ack
+            if (ack == null && rendered != null) {
+                rendered = null
+                rows.removeAllViews()
+                editors.clear()
+            }
             if (ack != null && ack !== rendered) {
                 rendered = ack
                 rows.removeAllViews()
                 editors.clear()
                 val values = ack.parameters ?: ack.results.orEmpty()
                 for (value in values) {
-                    val spec = ManagedParameters.entries.find { it.node == value.nodeName && it.name == value.parameterName } ?: continue
+                    val spec = ManagedParameters.entries.find { it.node == model.selectedNode && it.node == value.nodeName && it.name == value.parameterName } ?: continue
                     val status = value.applyStatus ?: value.status
                     val failure = status !in setOf("APPLIED", "PENDING_RESTART")
                     rows.addView(TextView(this).apply {
                         text = spec.label + "\n" + spec.name + " · " + spec.range + "\n" +
-                            ParameterContract.statusText(status) + "\n" +
+                            ParameterContract.statusText(status) + "\n生效方式：" +
+                            (if (spec.policy == "restart") "保存后需重启" else "立即生效") + "\n" +
                             (if (value.configuredValue != null) "配置值 " + value.configuredValue else "提交值 " + value.requestedValue) +
                             " · 运行值 " + (if (value.runtimeValueValid == true) value.runtimeValue.toString() else "暂不可读") +
                             listOfNotNull(value.error?.takeIf { it.isNotBlank() }, value.message?.takeIf { it.isNotBlank() }).joinToString("\n", prefix = "\n")
@@ -101,11 +120,11 @@ class ParameterActivity : AppCompatActivity() {
                     setTextColor(Color.rgb(180, 30, 30))
                 })
                 if (values.isEmpty()) rows.addView(TextView(this).apply { text = ack.message ?: "设备没有返回参数，请检查节点是否运行" })
-                save.isEnabled = model.canConfigure && !state.busy && editors.isNotEmpty()
+                save.isEnabled = model.canConfigure && !state.busy && !state.retry && editors.isNotEmpty()
             }
             for (editor in editors) {
-                editor.checked.isEnabled = model.canConfigure && !state.busy
-                editor.input.isEnabled = model.canConfigure && !state.busy
+                editor.checked.isEnabled = model.canConfigure && !state.busy && !state.retry
+                editor.input.isEnabled = model.canConfigure && !state.busy && !state.retry
             }
         }
     }
