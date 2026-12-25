@@ -1,5 +1,34 @@
 # Robot MQTT 测试脚本
 
+## 2026-12-22 参数协议模拟与回归
+
+新增 `parameter_simulator.py` 与 `parameter-schema.json`，覆盖指南中的 27 个受管参数。
+模拟值是测试初值，不代表真实机器人的配置。模拟器仅接受 `sim_` 开头的设备 ID。
+
+```powershell
+python -m unittest discover -s tools/robot-sim -p "test_parameter*.py" -v
+```
+
+8 项模型测试覆盖严格类型、范围、即时/重启生效、未知参数、错误状态和请求幂等；
+1 项 MQTT 测试自动启动临时端口、仅监听本机的 Mosquitto Broker，验证 QoS 1、retain=false、
+丢失 ACK 后完整请求重试和设备身份不匹配。测试结束会关闭自己启动的进程。
+缺少 Mosquitto 时 MQTT 测试会明确 skip，不能记为全链路通过。
+通过 `MOSQUITTO_DIR` 指定 Mosquitto 安装目录；默认使用 `C:/Program Files/Mosquitto`。
+
+交互式参数模拟（先启动隔离 Broker，并在忽略目录中准备显式配置）：
+
+```powershell
+python tools/robot-sim/parameter_simulator.py --mqtt-config .local-tools/config/sim-mqtt.json --seconds 300 --drop-first-set-ack
+```
+
+配置格式为 `{"mqtt":{"host":"127.0.0.1","port":18884,"deviceId":"sim_parameters","productType":"crawler"}}`；
+需要鉴权时添加 `username`、`password`，不要提交真实配置。该模拟器还使用隔离设备下的
+`_sim_ready` 主题确认订阅就绪；不要为此扩大生产 Robot/App 账号权限。
+不传 `--mqtt-config` 时，逐行读取标准输入 JSON 并输出 `param_ack` JSON。
+可用 `--state` 指定本地模拟配置文件以验证持久化；它不操作 Robot 的 `active.yaml`。
+
+当前模拟器仅覆盖参数协议；任务/车库工作流、Android 页面和云端 ACL 仍需分别验收。
+
 本目录保留三个单一职责的测试入口。它们默认读取仓库内被忽略的
 `.local-tools/config/robot-device-secrets.json`，并通过 `MOSQUITTO_DIR`、PATH
 或 `-MosquittoDir` 定位 Mosquitto 客户端。

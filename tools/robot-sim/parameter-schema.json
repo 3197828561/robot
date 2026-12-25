@@ -1,0 +1,231 @@
+[
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "travel_speed_mps",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.01,
+    "max": 2.0,
+    "default": 0.01
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "approach_speed_mps",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.01,
+    "max": 1.0,
+    "default": 0.01
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "heading_correction_enabled",
+    "type": "bool",
+    "applyPolicy": "immediate",
+    "default": false
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "heading_correction_gain",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "max": 10.0,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "max_heading_correction_radps",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "max": 3.0,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "planning_search_effort",
+    "type": "string",
+    "applyPolicy": "immediate",
+    "default": "balanced",
+    "enum": [
+      "fast",
+      "balanced",
+      "quality"
+    ]
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "overlap_ratio",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "max": 0.9,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "cleaning_width_cm",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 1.0,
+    "max": 300.0,
+    "default": 1.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "enable_tail_coverage",
+    "type": "bool",
+    "applyPolicy": "immediate",
+    "default": false
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.speed_mps",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.01,
+    "default": 0.01
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.alignment_tolerance_m",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.001,
+    "default": 0.001
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.alignment_backoff_m",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.inbound_exit_distance_m",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.outbound_exit_distance_m",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.enabled",
+    "type": "bool",
+    "applyPolicy": "restart",
+    "default": false
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.return_on_finish",
+    "type": "bool",
+    "applyPolicy": "restart",
+    "default": false
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "garage.charge_target_percent",
+    "type": "double",
+    "applyPolicy": "restart",
+    "min": 0.0,
+    "max": 100.0,
+    "default": 0.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "auto_recharge_enabled",
+    "type": "bool",
+    "applyPolicy": "restart",
+    "default": false
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "battery_threshold_percent",
+    "type": "double",
+    "applyPolicy": "restart",
+    "min": 5.0,
+    "max": 50.0,
+    "default": 5.0
+  },
+  {
+    "nodeName": "/mission_planner",
+    "parameterName": "battery_resume_percent",
+    "type": "double",
+    "applyPolicy": "restart",
+    "min": 50.0,
+    "max": 100.0,
+    "default": 50.0
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "clahe_clip_limit",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.5,
+    "max": 10.0,
+    "default": 0.5
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "hough_threshold",
+    "type": "integer",
+    "applyPolicy": "immediate",
+    "min": 5.0,
+    "max": 300.0,
+    "default": 5
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "ct_contrast_min",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 1.0,
+    "max": 200.0,
+    "default": 1.0
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "cell_edge_contrast_thresh",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 1.0,
+    "max": 200.0,
+    "default": 1.0
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "cell_edge_abs_bright",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 20.0,
+    "max": 255.0,
+    "default": 20.0
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "publish_debug_image",
+    "type": "bool",
+    "applyPolicy": "immediate",
+    "default": false
+  },
+  {
+    "nodeName": "/vision_detect_node",
+    "parameterName": "motion_gate_threshold",
+    "type": "double",
+    "applyPolicy": "immediate",
+    "min": 0.0,
+    "max": 100.0,
+    "default": 0.0
+  }
+]
