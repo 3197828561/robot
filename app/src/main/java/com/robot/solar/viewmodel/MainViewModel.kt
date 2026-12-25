@@ -205,7 +205,7 @@ class MainViewModel internal constructor(
             manualModeConfirmed = false
             _remoteModeAccepted.postValue(false)
         }
-        if (!BuildConfig.DEBUG_CONTROL_BYPASS) {
+        run {
             if (state.operationalMode == "auto" && pendingExitToAuto) {
                 _remoteModeAccepted.postValue(false)
                 pendingExitToAuto = false
@@ -339,11 +339,7 @@ class MainViewModel internal constructor(
     }
 
     fun leaveRemotePage() {
-        val hadActiveControl = remoteJob?.isActive == true
-        stopRemote(sendZero = false, reason = "离开手动控制页面")
-        if (hadActiveControl && mqttConnected.value == true) {
-            viewModelScope.launch(Dispatchers.IO) { mqtt.publishRemote(0.0, 0.0) }
-        }
+        exitRemoteMode()
     }
 
     fun startCoverage(selection: CoverageTaskSelection, replan: Boolean = false) {
@@ -537,8 +533,11 @@ class MainViewModel internal constructor(
 
     fun exitRemoteMode() {
         ordinaryRemoteStop()
+        val needsAuto = missionState.value?.operationalMode == "manual" ||
+            _remoteModeAccepted.value == true || pendingCommands.values.any { it.command.cmd == "manual" }
         manualModeConfirmed = false
         _remoteModeAccepted.value = false
+        if (!needsAuto) return
         pendingExitToAuto = true
         if (
             BuildConfig.DEBUG_CONTROL_BYPASS &&
@@ -639,6 +638,7 @@ class MainViewModel internal constructor(
             paramsSummary = paramsSummary
         )
         viewModelScope.launch(Dispatchers.IO) {
+            if (command.cmd == "auto") mqtt.publishRemote(0.0, 0.0, durationMs = 0)
             val result = mqtt.publishCmd(command)
             if (result.published && result.cmdId != null) {
                 viewModelScope.launch {
@@ -908,7 +908,7 @@ class MainViewModel internal constructor(
     }
 
     override fun onCleared() {
-        stopRemote(sendZero = true)
+        shutdownMqtt()
         pendingCommands.values.forEach { it.timeoutJob?.cancel() }
         pendingCommands.clear()
         mqtt.lastCmdAck.removeObserver(cmdAckObserver)
@@ -919,12 +919,19 @@ class MainViewModel internal constructor(
         super.onCleared()
     }
 
+    private var mqttShutdownRequested = false
+
     fun shutdownMqtt() {
-        stopRemote(sendZero = true)
+        if (mqttShutdownRequested) return
+        mqttShutdownRequested = true
+        val returnToAuto = deviceIdentityProvider.canControl() && (
+            missionState.value?.operationalMode == "manual" || _remoteModeAccepted.value == true ||
+                pendingExitToAuto || pendingCommands.values.any { it.command.cmd == "manual" })
+        stopRemote(sendZero = false)
         pendingCommands.values.forEach { it.timeoutJob?.cancel() }
         pendingCommands.clear()
         _commandInFlight.value = false
-        mqtt.shutdown()
+        mqtt.shutdown(returnToAuto = returnToAuto)
     }
 
     private fun directionText(direction: ManualDirection): String = when (direction) {
@@ -1053,10 +1060,10 @@ internal interface MainMqttGateway {
     val lastCmdAck: LiveData<CmdAckMessage?>
 
     fun start(deviceId: String, productType: String)
-    fun publishRemote(linearSpeedCms: Double, angularRadps: Double): Boolean
+    fun publishRemote(linearSpeedCms: Double, angularRadps: Double, durationMs: Int = 300): Boolean
     fun prepareCommand(action: String, params: Any = emptyMap<String, Any?>()): PreparedCommand?
     fun publishCmd(command: PreparedCommand): CommandPublishResult
-    fun shutdown()
+    fun shutdown(returnToAuto: Boolean = false)
 }
 
 private class CloudMqttGateway(
@@ -1072,14 +1079,14 @@ private class CloudMqttGateway(
     override val lastCmdAck: LiveData<CmdAckMessage?> = mqtt.lastCmdAck
 
     override fun start(deviceId: String, productType: String) = mqtt.start(deviceId, productType)
-    override fun publishRemote(linearSpeedCms: Double, angularRadps: Double): Boolean =
-        mqtt.publishRemote(linearSpeedCms, angularRadps)
+    override fun publishRemote(linearSpeedCms: Double, angularRadps: Double, durationMs: Int): Boolean =
+        mqtt.publishRemote(linearSpeedCms, angularRadps, durationMs)
 
     override fun prepareCommand(action: String, params: Any): PreparedCommand? =
         mqtt.prepareCommand(action, params)
 
     override fun publishCmd(command: PreparedCommand): CommandPublishResult = mqtt.publishCmd(command)
-    override fun shutdown() = mqtt.shutdown()
+    override fun shutdown(returnToAuto: Boolean) = mqtt.shutdown(returnToAuto)
 }
 
 internal interface MainDeviceIdentityProvider {

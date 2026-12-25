@@ -161,10 +161,10 @@ private class FakeMainMqttGateway : MainMqttGateway {
         startedProductType = productType
     }
 
-    override fun publishRemote(linearSpeedCms: Double, angularRadps: Double): Boolean = true
+    override fun publishRemote(linearSpeedCms: Double, angularRadps: Double, durationMs: Int): Boolean = true
     override fun prepareCommand(action: String, params: Any): PreparedCommand? = null
     override fun publishCmd(command: PreparedCommand): CommandPublishResult = CommandPublishResult(false, null, command.cmd)
-    override fun shutdown() = Unit
+    override fun shutdown(returnToAuto: Boolean) = Unit
 }
 
 private class FakeDeviceIdentityProvider : MainDeviceIdentityProvider {

@@ -295,8 +295,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun returnToDeviceList() {
         if (currentPage == Page.REMOTE) {
-            binding.directionPad.cancelInput()
-            viewModel.leaveRemotePage()
+            binding.directionPad.cancelInput(notifyRelease = false)
         }
 
         viewModel.shutdownMqtt()

@@ -4,7 +4,7 @@
 - 新增参数协议单元测试：覆盖八种类型、整数不可被小数/指数/布尔值替代、int64 边界、非有限浮点数拒绝、请求字段、回执完整身份匹配。
 - 本次 `testDebugUnitTest` 报告：80 项，0 失败，0 错误；`assembleDebug` 已执行完成。首轮 lintDebug 亦通过，完整构建 BUILD SUCCESSFUL（2m46s）。
 - 现有功能包含新版任务表单、参数页面及 MQTT 参数请求/回执接入，仍需模拟机器人端到端验证。
-- 已补普通清扫提交时状态复核和未配置车库的回充错误提示，新增上下文隔离测试；第二轮 testDebugUnitTest（81 项、0 失败）、lintDebug、assembleDebug 全部通过，BUILD SUCCESSFUL（1m28s）。退出手动页面发送 auto 的生命周期处理仍待修。
+- 已补普通清扫提交时状态复核和未配置车库的回充错误提示，新增上下文隔离测试；第二轮 testDebugUnitTest（81 项、0 失败）、lintDebug、assembleDebug 全部通过，BUILD SUCCESSFUL（1m28s）。退出手动页面已接入 auto 请求；关闭页面时由 MQTT 管理器独立执行零速、auto、断开顺序，避免 ViewModel 销毁取消收尾。新增发送顺序及失败分支测试；最新 83 项测试、lintDebug、assembleDebug 均通过（1m15s）。完整生命周期仍需模拟器联调验证。
 - 本轮以代码、自动化与模拟机器人验收为交付范围；现场动作、车库与充电测试由后续联合测试验证。
 - 登录截图邮箱/密码填反已在工作区交接文档中勘误，不作为服务不可用证据。
 - 尚未发布本轮 App，尚未完成全需求验收；回退基线为 `bf58d89`。

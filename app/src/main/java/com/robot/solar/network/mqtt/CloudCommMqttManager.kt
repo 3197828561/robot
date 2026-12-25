@@ -43,6 +43,7 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gson = Gson()
     private var client: MqttClient? = null
+    @Volatile private var sessionActive = false
     private var boundDeviceId: String? = null
     private var boundProductType: String? = null
     private val connecting = AtomicBoolean(false)
@@ -123,6 +124,7 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
 
     /** 绑定设备并连接 Broker、订阅设备上行主题。 */
     fun start(deviceId: String, productType: String = BuildConfig.MQTT_DEFAULT_PRODUCT_TYPE) {
+        sessionActive = true
         val changed = boundDeviceId != deviceId || boundProductType != productType
         if (changed) {
             stopClient()
@@ -134,12 +136,41 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
         scope.launch { tryConnectIfNeeded("绑定设备 $productType/$deviceId") }
     }
 
-    fun shutdown() {
+    fun shutdown(returnToAuto: Boolean = false) {
+        sessionActive = false
         reconnectJob?.cancel()
         heartbeatJob?.cancel()
+        val closingClient = client
+        val productType = boundProductType
+        val deviceId = boundDeviceId
+        val auto = if (returnToAuto) prepareCommand("auto") else null
         scope.launch {
-            stopClient()
-            clearDeviceState()
+            if (closingClient != null && auto != null && productType != null && deviceId != null) {
+                val zero = JSONObject().put("version", PROTOCOL_VERSION)
+                    .put("deviceId", deviceId).put("productType", productType)
+                    .put("timestamp", nowTimestamp()).put("linearSpeedCms", 0.0)
+                    .put("angularSpeedRadps", 0.0).put("durationMs", 0).toString()
+                fun send(topic: String, payload: String, qos: Int): Boolean {
+                    if (!closingClient.isConnected) return false
+                    closingClient.publish(topic, MqttMessage(payload.toByteArray(Charsets.UTF_8)).apply {
+                        this.qos = qos
+                        isRetained = false
+                    })
+                    return true
+                }
+                val result = RemoteExitSequence.run(
+                    sendZero = { send(topicRemote(productType, deviceId), zero, REMOTE_QOS) },
+                    sendAuto = { send(topicCmd(productType, deviceId), auto.payload, COMMAND_QOS) },
+                    disconnect = { if (client === closingClient) { stopClient(); clearDeviceState() } }
+                )
+                LogUtils.connection(eventType = "remote_exit_on_disconnect",
+                    summary = if (result.zeroSent && result.autoSent) "退出控制：已发送零速和自动模式请求" else "退出控制请求未全部发送，请确认机器人状态",
+                    result = if (result.zeroSent && result.autoSent) "published" else "failed",
+                    severity = if (result.zeroSent && result.autoSent) LogSeverity.INFO else LogSeverity.WARNING)
+            } else if (client === closingClient) {
+                stopClient()
+                clearDeviceState()
+            }
         }
     }
 
@@ -158,7 +189,7 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
                                     topicStatus(productType, deviceId),
                                     topicCmdAck(productType, deviceId),
                                     topicPose(productType, deviceId),
-            topicParameterAck(productType, deviceId)
+                                    topicParameterAck(productType, deviceId)
                                 )
                             )
                         }
@@ -206,9 +237,11 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
         _lastCmdAck.postValue(null)
         _lastCmdFeedback.postValue(null)
         _pose.postValue(null)
+        _parameterAck.postValue(null)
     }
 
     private suspend fun tryConnectIfNeeded(reason: String) {
+        if (!sessionActive) return
         val deviceId = boundDeviceId ?: return
         if (connecting.get()) return
         if (client?.isConnected == true) return
@@ -621,6 +654,7 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
     }
 
     fun publishRemote(linearSpeedCms: Double, angularRadps: Double, durationMs: Int = 300): Boolean {
+        if (durationMs < 0 || !linearSpeedCms.isFinite() || !angularRadps.isFinite()) return false
         val deviceId = boundDeviceId ?: return false
         val productType = boundProductType ?: BuildConfig.MQTT_DEFAULT_PRODUCT_TYPE
         val safeLinear = RemoteControlContract.clampLinear(linearSpeedCms)
