@@ -29,6 +29,29 @@ python tools/robot-sim/parameter_simulator.py --mqtt-config .local-tools/config/
 
 当前模拟器仅覆盖参数协议；任务/车库工作流、Android 页面和云端 ACL 仍需分别验收。
 
+### Android 任务状态与根任务控制检查
+
+`MissionWorkflowInstrumentedTest` 在测试进程中创建 MQTT Robot 对端，设备为
+`crawler_sim_mission`。它驱动 App 的实际状态解析、页面展示和根任务控制消息；
+不模拟真实路径规划、机械出入库或充电，也不验证规划缓存命中。
+
+在本机准备隔离 Mosquitto 配置并启动 Broker：
+
+```text
+listener 18884 127.0.0.1
+allow_anonymous true
+persistence false
+```
+
+启动独立 Android 模拟器后，在 robot 根目录执行：
+
+```powershell
+./tools/run-gradle.ps1 connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.robot.solar.MissionWorkflowInstrumentedTest' '-Papi.base.url=http://10.0.2.2:18080/api/' '-Pmqtt.host=10.0.2.2' '-Pmqtt.port=18884' '-Pmqtt.username=sim_app' '-Pmqtt.password=simulation-only'
+```
+
+本测试不需要运行参数 Python 模拟器，HTTP 使用不可用的本地测试地址以隔离生产服务。
+测试包使用本地端点，不能作为发布包；交付前必须使用正常配置重新构建。
+
 本目录保留三个单一职责的测试入口。它们默认读取仓库内被忽略的
 `.local-tools/config/robot-device-secrets.json`，并通过 `MOSQUITTO_DIR`、PATH
 或 `-MosquittoDir` 定位 Mosquitto 客户端。
