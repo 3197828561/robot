@@ -352,6 +352,8 @@
                                 android:layout_marginTop="10dp"
                                 android:text="重新规划"
                                 app:cornerRadius="8dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.button.MaterialButton android:id="@+id/btnPointToPoint" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="前往目标点" /><com.google.android.material.button.MaterialButton android:id="@+id/btnReturnToCharge" style="?attr/materialButtonOutlinedStyle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="一键回充" /></LinearLayout>
+
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnEmergency"
@@ -967,7 +969,8 @@
                     android:layout_marginTop="8dp"
                     android:text="Robot固件升级" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnParameters" style="?attr/materialButtonOutlinedStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="设备参数" />
+<com.google.android.material.button.MaterialButton
                     android:id="@+id/btnAbout"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"

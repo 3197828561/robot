@@ -72,5 +72,6 @@
         <activity
             android:name=".ui.about.AboutActivity"
             android:exported="false" />
+        <activity android:name=".ui.parameters.ParameterActivity" android:exported="false" />
     </application>
 </manifest>

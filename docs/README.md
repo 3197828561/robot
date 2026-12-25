@@ -8,7 +8,7 @@
 ## `requirements/`
 
 新一轮需求是 [26.12.22_app_update_guide.md](requirements/26.12.22_app_update_guide.md)，正文更新日期为 2026-12-18；本轮只归档原文，未实现新增功能。
-对应分支为 `feature/2026-12-24-app-protocol-update`，范围和验收入口见 [开发说明](changes/2026-12-24-app-protocol-update.md)。
+对应分支为 `feature/2026-12-24-app-cloud-protocol-update`，范围和验收入口见 [开发说明](changes/2026-12-24-app-protocol-update.md)。
 
 保存 V1–V6 需求原文，不直接改写历史版本。冲突时按最新专项文档解释：
 
@@ -38,3 +38,5 @@
 ## 渠道与全链路审查
 
 见 [2026-12-24 渠道与系统审查](changes/2026-12-24-channel-and-system-review.md)：本轮修正 Debug/Test 更新隔离，新版指南 P0–P3 保持待开发。
+
+本轮已获授权开始 P0–P3 协同实现，当前进度以 [逐条验收台账](changes/2026-12-24-protocol-acceptance.md) 为准；此前“暂不实现”为上一轮范围。

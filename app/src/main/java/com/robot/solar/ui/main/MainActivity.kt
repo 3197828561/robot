@@ -40,6 +40,7 @@ import com.robot.solar.viewmodel.ControlAvailability
 import com.robot.solar.viewmodel.MainViewModel
 import com.robot.solar.viewmodel.ManualSpeedSettings
 import com.robot.solar.viewmodel.MissionCommandErrorDisplay
+import com.robot.solar.viewmodel.MissionWorkflowDisplay
 import com.robot.solar.viewmodel.MissionStatusDisplay
 import com.robot.solar.viewmodel.RemotePageLifecyclePolicy
 import com.google.android.material.chip.Chip
@@ -175,11 +176,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindControls() {
         binding.manualSpeedControl.onSettingsChanged = viewModel::setManualSpeedSettings
+        binding.btnParameters.setOnClickListener { startActivity(android.content.Intent(this, com.robot.solar.ui.parameters.ParameterActivity::class.java)) }
         binding.btnStart.setOnClickListener { showCoverageTaskDialog() }
         binding.btnStopRun.setOnClickListener { viewModel.sendMissionCommand("停止任务", "stop") }
         binding.btnPause.setOnClickListener { viewModel.sendMissionCommand("暂停任务", "pause") }
         binding.btnResume.setOnClickListener { viewModel.sendMissionCommand("恢复任务", "resume") }
-        binding.btnReplan.setOnClickListener { viewModel.sendMissionCommand("重新规划", "replan") }
+        binding.btnPointToPoint.setOnClickListener {
+            val map = currentMapState.pvMap
+            if (map == null) Toast.makeText(this, "请先加载有效地图", Toast.LENGTH_SHORT).show()
+            else PointTaskDialog.show(this, map.mapId, map.version, viewModel::startPointToPoint)
+        }
+        binding.btnReturnToCharge.setOnClickListener {
+            MaterialAlertDialogBuilder(this).setTitle("返回车库充电")
+                .setMessage("机器人将自动寻找充电站并返回车库，请确认路线安全。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("开始回充") { _, _ -> viewModel.returnToCharge() }.show()
+        }
+        binding.btnReplan.setOnClickListener { showCoverageTaskDialog(replan = true) }
         binding.btnEmergency.setOnClickListener { viewModel.sendCmd("紧急停止", "estop") }
         binding.btnClearEstop.setOnClickListener { confirmClearEstop() }
         binding.btnRemoteEmergency.setOnClickListener {
@@ -299,7 +312,7 @@ class MainActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun showCoverageTaskDialog() {
+    private fun showCoverageTaskDialog(replan: Boolean = false) {
         val map = currentMapState.pvMap
         if (map == null) {
             Toast.makeText(this, "请先加载有效地图", Toast.LENGTH_SHORT).show()
@@ -348,18 +361,26 @@ class MainActivity : AppCompatActivity() {
             dialogBinding.etStartInnerCol.setText(pose.innerCol?.toString().orEmpty())
             dialogBinding.etStartHeading.setText(pose.headingCode?.toString().orEmpty())
         }
+        dialogBinding.cbStartInGarage.visibility = if (replan) View.GONE else View.VISIBLE
         fun updateStartFields() {
             dialogBinding.groupCoverageStart.visibility =
-                if (dialogBinding.cbUseCurrentPose.isChecked) View.GONE else View.VISIBLE
+                if (dialogBinding.cbUseCurrentPose.isChecked || dialogBinding.cbStartInGarage.isChecked) View.GONE else View.VISIBLE
         }
-        dialogBinding.cbUseCurrentPose.setOnCheckedChangeListener { _, _ -> updateStartFields() }
+        dialogBinding.cbUseCurrentPose.setOnCheckedChangeListener { _, checked ->
+            if (checked) dialogBinding.cbStartInGarage.isChecked = false
+            updateStartFields()
+        }
+        dialogBinding.cbStartInGarage.setOnCheckedChangeListener { _, checked ->
+            if (checked) dialogBinding.cbUseCurrentPose.isChecked = false
+            updateStartFields()
+        }
         updateStartFields()
 
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle("配置覆盖任务")
+            .setTitle(if (replan) "重新规划（不移动车辆）" else "配置覆盖任务")
             .setView(dialogBinding.root)
             .setNegativeButton("取消", null)
-            .setPositiveButton("开始任务", null)
+            .setPositiveButton(if (replan) "开始规划" else "开始任务", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
@@ -373,7 +394,8 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 val useCurrentPose = dialogBinding.cbUseCurrentPose.isChecked
-                val start = if (useCurrentPose) {
+                val startInGarage = !replan && dialogBinding.cbStartInGarage.isChecked
+                val start = if (useCurrentPose || startInGarage) {
                     null
                 } else {
                     val blockId = dialogBinding.etStartBlockId.text?.toString()?.toLongOrNull()
@@ -407,8 +429,10 @@ class MainActivity : AppCompatActivity() {
                         useCurrentPose = useCurrentPose,
                         start = start,
                         targetBlockIds = targets,
-                        globalPlan = dialogBinding.cbGlobalPlan.isChecked
-                    )
+                        globalPlan = dialogBinding.cbGlobalPlan.isChecked,
+                        startInGarage = startInGarage
+                    ),
+                    replan = replan
                 )
                 dialog.dismiss()
             }
@@ -494,9 +518,12 @@ class MainActivity : AppCompatActivity() {
                     awaitingClearEstop = viewModel.awaitingClearEstopStatus.value == true,
                     orchestrationState = status?.orchestrationState,
                     taskStackDepth = status?.taskStackDepth,
-                    interruptionReason = status?.interruptionReason
+                    interruptionReason = status?.interruptionReason,
+                    rootTaskKind = status?.rootTaskKind,
+                    workflowStep = status?.workflowStep
                 )}",
-                "当前阶段：${ProtocolDisplayText.missionPhase(status?.phase)}",
+                "根任务：${MissionWorkflowDisplay.task(status?.rootTaskKind)}",
+                "当前阶段：${MissionWorkflowDisplay.step(status?.workflowStep) ?: ProtocolDisplayText.missionPhase(status?.phase)}",
                 "当前动作：${ProtocolDisplayText.activeAction(status?.activeAction)}",
                 "任务进度：${if (status?.waypointIndex != null && status.waypointCount != null) {
                     "${status.waypointIndex} / ${status.waypointCount}"
@@ -511,12 +538,13 @@ class MainActivity : AppCompatActivity() {
             "机器人离线，无法确认实时安全状态。恢复连接前请勿进行远程操作。"
         } else {
             val hasError = status?.missionErrorCode?.let { it != 0 } == true ||
-                !status?.errorMessage.isNullOrBlank()
+                !status?.errorMessage.isNullOrBlank() || !status?.garageError.isNullOrBlank()
             buildList {
                 add("安全状态：${ProtocolDisplayText.safetyState(status?.safetyState)}")
+                add(MissionWorkflowDisplay.chassis(status?.fcuConnected, status?.fcuFaultCode))
                 add(
                     if (hasError) {
-                        "当前故障：${status?.errorMessage?.takeIf { it.isNotBlank() }
+                        "当前故障：${MissionWorkflowDisplay.error(status?.missionErrorCode, status?.garageError) ?: status?.errorMessage?.takeIf { it.isNotBlank() }
                             ?: "故障代码 ${status?.missionErrorCode}"}"
                     } else {
                         "当前故障：无"
@@ -527,6 +555,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }.joinToString("\n")
         }
+
+        binding.tvStatusSafetySummary.setTextColor(getColor(
+            if (deviceOnline && (status?.fcuConnected == false || (status?.fcuFaultCode ?: 0) != 0))
+                android.R.color.holo_red_dark else com.robot.solar.R.color.control_nav_inactive
+        ))
 
         binding.tvStatusMapSummary.text = listOf(
             if (currentMapState.mapId != null) {
@@ -610,7 +643,9 @@ class MainActivity : AppCompatActivity() {
                 awaitingClearEstop = viewModel.awaitingClearEstopStatus.value == true,
                 orchestrationState = it.orchestrationState,
                 taskStackDepth = it.taskStackDepth,
-                interruptionReason = it.interruptionReason
+                interruptionReason = it.interruptionReason,
+                rootTaskKind = it.rootTaskKind,
+                workflowStep = it.workflowStep
             )
         } ?: "--"}",
         "当前任务状态 runState：${status?.runState ?: "--"}",
@@ -620,6 +655,12 @@ class MainActivity : AppCompatActivity() {
         "当前动作 activeAction：${status?.activeAction?.takeIf { it.isNotBlank() } ?: "--"}",
         "航点索引 waypointIndex：${status?.waypointIndex ?: "--"}",
         "航点总数 waypointCount：${status?.waypointCount ?: "--"}",
+        "根任务类型 rootTaskKind：${status?.rootTaskKind ?: "--"}",
+        "底盘在线 fcuConnected：${status?.fcuConnected ?: "--"}",
+        "底盘故障 fcuFaultCode：${status?.fcuFaultCode ?: "--"}",
+        "流程 workflowStep：${status?.workflowStep ?: "--"}",
+        "可内部打断 interruptible：${status?.interruptible ?: "--"}",
+        "车库错误 garageError：${status?.garageError ?: "--"}",
         "错误码 errorCode：${status?.missionErrorCode ?: "--"}",
         "错误可重试 errorRetryable：${status?.errorRetryable ?: "--"}",
         "错误来源 errorSource：${status?.errorSource?.takeIf { it.isNotBlank() } ?: "--"}",
@@ -770,7 +811,8 @@ class MainActivity : AppCompatActivity() {
             (state.status == CommandStatus.FAILED && !state.message.isNullOrBlank())
         ) {
             val feedback = ProtocolDisplayText.commandFeedback(this, state.cmd, state.status)
-            val detail = MissionCommandErrorDisplay.text(state.errorCode) ?: state.message
+            val detail = MissionCommandErrorDisplay.text(state.errorCode,
+                state.paramsSummary == "taskKind=return_to_charge") ?: state.message
             Toast.makeText(
                 this,
                 if (detail.isNullOrBlank()) feedback else "$feedback（$detail）",
@@ -790,7 +832,7 @@ class MainActivity : AppCompatActivity() {
         ackDialogShowing = true
         val success = ack.ackStatus == "success"
         val commandName = ProtocolDisplayText.commandName(this, ack.cmd)
-        val detail = MissionCommandErrorDisplay.text(ack.errorCode)
+        val detail = viewModel.commandErrorText(ack)
             ?: ack.message?.takeIf { it.isNotBlank() }
             ?: if (success) "机器人已成功受理" else "机器人拒绝了该命令"
         MaterialAlertDialogBuilder(this)
@@ -823,7 +865,9 @@ class MainActivity : AppCompatActivity() {
                 awaitingClearEstop = viewModel.awaitingClearEstopStatus.value == true,
                 orchestrationState = it.orchestrationState,
                 taskStackDepth = it.taskStackDepth,
-                interruptionReason = it.interruptionReason
+                interruptionReason = it.interruptionReason,
+                rootTaskKind = it.rootTaskKind,
+                workflowStep = it.workflowStep
             )
         }
         val homeWorkStatus = missionStatus?.takeUnless { it == "--" }
@@ -892,6 +936,8 @@ class MainActivity : AppCompatActivity() {
     private fun bindAvailability(availability: ControlAvailability) {
         currentAvailability = availability
         binding.btnStart.isEnabled = availability.canStart
+        binding.btnPointToPoint.isEnabled = availability.canStart
+        binding.btnReturnToCharge.isEnabled = availability.canStart
         binding.btnStopRun.isEnabled = availability.canStop
         binding.btnPause.isEnabled = availability.canPause
         binding.btnResume.isEnabled = availability.canResume

@@ -7,7 +7,7 @@
 
 ## 当前需求基线
 
-- 新一轮开发分支：`feature/2026-12-24-app-protocol-update`，从已同步的 `develop` 创建。
+- 新一轮开发分支：`feature/2026-12-24-app-cloud-protocol-update`，从已同步的 `develop` 创建。
 - 新需求：[2026-12 App 配合改造指南](docs/requirements/26.12.22_app_update_guide.md)。本轮仅纳入需求，尚未实现；开发范围见 [本轮开发说明](docs/changes/2026-12-24-app-protocol-update.md)。
 - 以下是既有实现基线，新指南覆盖的行为需在本轮功能开发中迁移：
 - 基础 UI、账号、设备和通用接口：V3 未被后续覆盖的部分；
@@ -187,3 +187,5 @@ APP_DOWNLOAD_PASSWORD=replace-me
 开发者从 `develop` 创建 `feature/<topic>`，推送后只运行 CI；通过评审和联调后以 PR 合入
 `develop`，由 `develop` 自动发布 test。稳定版本从 `main` 上已包含的提交创建 `v*` 标签；
 debug 仅允许手动发布。禁止直接在功能分支生成 stable。
+
+本轮已获授权开始 P0–P3 协同实现，当前进度以 [逐条验收台账](docs/changes/2026-12-24-protocol-acceptance.md) 为准；此前“暂不实现”为上一轮范围。

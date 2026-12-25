@@ -27,6 +27,8 @@ import com.robot.solar.network.mqtt.CmdAckMessage
 import com.robot.solar.network.mqtt.CommandPublishResult
 import com.robot.solar.network.mqtt.CommandStatus
 import com.robot.solar.network.mqtt.CommandUiState
+import com.robot.solar.network.mqtt.PointToPointCommandParams
+import com.robot.solar.network.mqtt.MissionTaskContract
 import com.robot.solar.network.mqtt.CoverageCommandParams
 import com.robot.solar.network.mqtt.CoverageTaskSelection
 import com.robot.solar.network.mqtt.DeviceTopicIdentity
@@ -344,7 +346,15 @@ class MainViewModel internal constructor(
         }
     }
 
-    fun startCoverage(selection: CoverageTaskSelection) {
+    fun startCoverage(selection: CoverageTaskSelection, replan: Boolean = false) {
+        if (!replan && !BuildConfig.DEBUG_CONTROL_BYPASS && controlsEnabled.value?.canStart != true) {
+            rejectCommand("start", "当前状态不允许开始清扫，请确认机器人空闲、自动模式且安全状态正常")
+            return
+        }
+        if (replan && !BuildConfig.DEBUG_CONTROL_BYPASS && controlsEnabled.value?.canReplan != true) {
+            rejectCommand("start", "重规划需要机器人空闲、自动模式且安全状态正常")
+            return
+        }
         val map = httpMapV2State.value?.currentResult?.pvMap
         if (map == null) {
             rejectCommand("start", "请先加载有效地图")
@@ -368,7 +378,7 @@ class MainViewModel internal constructor(
             return
         }
         val start = selection.start
-        if (!selection.useCurrentPose) {
+        if (!selection.useCurrentPose && !selection.startInGarage) {
             if (start == null) {
                 rejectCommand("start", "未使用当前位置时必须填写起点")
                 return
@@ -397,8 +407,15 @@ class MainViewModel internal constructor(
             useCurrentPose = selection.useCurrentPose,
             start = if (selection.useCurrentPose) null else start,
             targetBlockIds = targets,
-            globalPlan = selection.globalPlan
+            globalPlan = selection.globalPlan,
+            startInGarage = if (replan) null else selection.startInGarage
         )
+        val params = try {
+            MissionTaskContract.coverage(if (replan) "replan" else "coverage", coverage)
+        } catch (error: IllegalArgumentException) {
+            rejectCommand("start", error.message ?: "任务参数无效")
+            return
+        }
         val summary = buildString {
             append("map=${map.mapId}/v${map.version}")
             append(", currentPose=${selection.useCurrentPose}")
@@ -409,11 +426,41 @@ class MainViewModel internal constructor(
             append(", global=${selection.globalPlan}")
         }
         sendPreparedCommand(
-            label = "开始覆盖任务",
+            label = if (replan) "重新规划（仅规划，不移动车辆）" else "开始覆盖任务",
             action = "start",
-            params = mapOf("taskKind" to "coverage", "coverage" to coverage),
+            params = params,
             paramsSummary = summary
         )
+    }
+
+    fun startPointToPoint(params: PointToPointCommandParams): Boolean {
+        if (!BuildConfig.DEBUG_CONTROL_BYPASS && controlsEnabled.value?.canStart != true) {
+            rejectCommand("start", "当前状态不允许开始移动")
+            return false
+        }
+        val map = httpMapV2State.value?.currentResult?.pvMap
+        val body = try {
+            require(map != null && params.mapId == map.mapId && params.mapVersion == map.version) { "地图已变化，请重新选择目标" }
+            for (pose in listOfNotNull(params.start, params.goal)) {
+                require(map.cellsByIndex.containsKey(Triple(pose.blockId, pose.cellRow, pose.cellCol))) { "指定位置不在当前地图内" }
+                require(pose.innerRow in 0 until map.cellModel.innerRows && pose.innerCol in 0 until map.cellModel.innerCols) { "板内位置超出范围" }
+            }
+            require(params.allowedBlockIds.orEmpty().all { map.blocksById.containsKey(it) }) { "通行区域不在当前地图内" }
+            MissionTaskContract.pointToPoint(params)
+        } catch (error: IllegalArgumentException) {
+            rejectCommand("start", error.message ?: "目标参数无效")
+            return false
+        }
+        sendPreparedCommand("前往目标点", "start", body, "taskKind=point_to_point")
+        return true
+    }
+
+    fun returnToCharge() {
+        if (!BuildConfig.DEBUG_CONTROL_BYPASS && controlsEnabled.value?.canStart != true) {
+            rejectCommand("start", "当前状态不允许开始回充")
+            return
+        }
+        sendPreparedCommand("返回车库充电", "start", MissionTaskContract.returnToCharge(), "taskKind=return_to_charge")
     }
 
     fun setManualSpeedSettings(settings: ManualSpeedSettings) {
@@ -740,6 +787,11 @@ class MainViewModel internal constructor(
         }
     }
 
+    fun commandErrorText(ack: CmdAckMessage): String? = MissionCommandErrorDisplay.text(
+        ack.errorCode,
+        issuedCommands[ack.cmdId]?.paramsSummary == "taskKind=return_to_charge"
+    )
+
     private fun applyAckSideEffects(ack: CmdAckMessage, status: CommandStatus) {
         if (ack.cmd == "manual") {
             manualModeConfirmed = false
@@ -950,7 +1002,6 @@ class MainViewModel internal constructor(
             "stop",
             "pause",
             "resume",
-            "replan",
             "manual",
             "auto",
             "estop",

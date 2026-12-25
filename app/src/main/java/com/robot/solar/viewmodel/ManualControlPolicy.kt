@@ -65,11 +65,6 @@ object MissionControlPolicy {
             null, "unknown" -> runState in setOf("starting", "running", "paused")
             else -> false
         }
-        val rootCoverage = mission.rootTaskKind == "coverage"
-        val rootOnly = when {
-            !mission.rootMissionId.isNullOrBlank() -> mission.taskStackDepth == 1
-            else -> mission.taskStackDepth == null
-        }
         val safeForMission = safety == "normal"
         return ControlAvailability(
             canStart = safeForMission &&
@@ -79,7 +74,9 @@ object MissionControlPolicy {
             canStop = activeMission,
             canPause = activeMission && runState in setOf("starting", "running"),
             canResume = activeMission && runState == "paused",
-            canReplan = activeMission && rootCoverage && rootOnly,
+            canReplan = safeForMission && mission.operationalMode == "auto" &&
+                mission.orchestrationState in setOf("idle", "succeeded", "failed", "canceled") &&
+                !awaitingStartStatus && !commandInFlight,
             canEstop = safety !in setOf("estop", "clearing_estop"),
             canClearEstop = safety == "estop" && !awaitingClearEstopStatus,
             canManual = safeForMission &&
@@ -106,7 +103,9 @@ object MissionStatusDisplay {
         awaitingClearEstop: Boolean,
         orchestrationState: String? = null,
         taskStackDepth: Int? = null,
-        interruptionReason: String? = null
+        interruptionReason: String? = null,
+        rootTaskKind: String? = null,
+        workflowStep: String? = null
     ): String {
         return when (safetyState) {
             "estop" -> if (awaitingClearEstop) {
@@ -127,17 +126,18 @@ object MissionStatusDisplay {
                 } else {
                     when (orchestrationState) {
                         "idle" -> "空闲"
-                        "running" -> "正在执行任务"
+                        "running" -> MissionWorkflowDisplay.step(workflowStep) ?:
+                            if (rootTaskKind == "replan") "正在规划路径（不移动车辆）" else "正在执行任务"
                         "paused_by_user" -> "已暂停"
                         "paused_by_safety" -> "因安全保护已暂停"
                         "running_child" -> buildString {
-                            append("任务已中断，正在执行内部动作")
+                            append("根任务已挂起，${MissionWorkflowDisplay.step(workflowStep) ?: "正在执行回充等子任务"}")
                             interruptionReason?.takeIf { it.isNotBlank() }?.let {
                                 append("（${if (it == "LOW_BATTERY") "低电量" else it}）")
                             }
                         }
                         "resuming" -> "正在恢复任务"
-                        "succeeded" -> "任务已完成"
+                        "succeeded" -> if (rootTaskKind == "replan") "重规划完成，可按相同配置开始清扫" else "任务已完成"
                         "failed" -> "任务失败"
                         "canceled" -> "任务已取消"
                         "unknown" -> "任务状态未知"
@@ -160,7 +160,7 @@ object MissionStatusDisplay {
 }
 
 object MissionCommandErrorDisplay {
-    fun text(errorCode: String?): String? = when (errorCode) {
+    fun text(errorCode: String?, returningToCharge: Boolean = false): String? = when (errorCode) {
         null, "" -> null
         "INVALID_PAYLOAD" -> "命令参数不符合接口要求"
         "UNSUPPORTED_VERSION" -> "Robot 不支持当前接口版本"
@@ -170,7 +170,7 @@ object MissionCommandErrorDisplay {
         "MISSION_SERVICE_TIMEOUT" -> "任务服务响应超时"
         "MISSION_SERVICE_ERROR" -> "任务服务调用失败"
         "MISSION_INVALID_COMMAND" -> "任务命令无效"
-        "MISSION_INVALID_REQUEST" -> "任务请求参数无效"
+        "MISSION_INVALID_REQUEST" -> if (returningToCharge) "设备未配置车库参数" else "任务请求参数无效"
         "MISSION_BUSY" -> "Robot 当前有任务正在处理"
         "MISSION_NOT_FOUND" -> "目标任务不存在或已失效"
         "MISSION_ILLEGAL_STATE" -> "当前任务状态不允许执行该操作"

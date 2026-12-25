@@ -77,6 +77,9 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
     private val _lastCmdAck = MutableLiveData<CmdAckMessage?>()
     val lastCmdAck: LiveData<CmdAckMessage?> = _lastCmdAck
 
+    private val _parameterAck = MutableLiveData<ParameterAck?>()
+    val parameterAck: LiveData<ParameterAck?> = _parameterAck
+
     private val _pose = MutableLiveData<PoseMessage?>(null)
     val pose: LiveData<PoseMessage?> = _pose
 
@@ -154,7 +157,8 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
                                     topicHeartbeat(productType, deviceId),
                                     topicStatus(productType, deviceId),
                                     topicCmdAck(productType, deviceId),
-                                    topicPose(productType, deviceId)
+                                    topicPose(productType, deviceId),
+            topicParameterAck(productType, deviceId)
                                 )
                             )
                         }
@@ -186,6 +190,7 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
         _batteryPercent.postValue(null)
         _status.postValue(null)
         _missionState.postValue(MissionState())
+        _parameterAck.postValue(null)
         _pose.postValue(null)
     }
 
@@ -301,11 +306,12 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
             topicHeartbeat(productType, deviceId),
             topicStatus(productType, deviceId),
             topicCmdAck(productType, deviceId),
-            topicPose(productType, deviceId)
+            topicPose(productType, deviceId),
+            topicParameterAck(productType, deviceId)
         )
         mqttClient.subscribe(
             topics,
-            intArrayOf(TELEMETRY_QOS, TELEMETRY_QOS, COMMAND_QOS, TELEMETRY_QOS)
+            intArrayOf(TELEMETRY_QOS, TELEMETRY_QOS, COMMAND_QOS, TELEMETRY_QOS, COMMAND_QOS)
         )
         LogUtils.connection(
             eventType = "mqtt_subscribed",
@@ -324,6 +330,9 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
             if (!isValidEnvelope(obj, topic)) return
 
             when {
+                topic.endsWith("/param_ack") -> {
+                    _parameterAck.postValue(gson.fromJson(payload, ParameterAck::class.java))
+                }
                 topic.endsWith("/heartbeat") -> {
                     val msg = gson.fromJson(payload, HeartbeatMessage::class.java)
                     if (msg.online == true) {
@@ -366,7 +375,13 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
                             errorCode = msg.missionErrorCode,
                             errorRetryable = msg.errorRetryable,
                             errorSource = msg.errorSource,
-                            errorMessage = msg.errorMessage
+                            errorMessage = msg.errorMessage,
+                            rootTaskKind = msg.rootTaskKind,
+                            fcuConnected = msg.fcuConnected,
+                            fcuFaultCode = msg.fcuFaultCode,
+                            workflowStep = msg.workflowStep,
+                            interruptible = msg.interruptible,
+                            garageError = msg.garageError
                         )
                     )
                     msg.batteryPercent?.let { _batteryPercent.postValue(it.toInt().coerceIn(0, 100)) }
@@ -600,6 +615,11 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
     }
 
     /** 遥控速度：线速度单位 cm/s，前进为正；角速度单位 rad/s。 */
+    fun publishParameter(request: ParameterRequest): Boolean {
+        if (request.deviceId != boundDeviceId || request.productType != boundProductType) return false
+        return publish("device/" + request.productType + "/" + request.deviceId + "/param", request.payload, COMMAND_QOS)
+    }
+
     fun publishRemote(linearSpeedCms: Double, angularRadps: Double, durationMs: Int = 300): Boolean {
         val deviceId = boundDeviceId ?: return false
         val productType = boundProductType ?: BuildConfig.MQTT_DEFAULT_PRODUCT_TYPE
@@ -665,7 +685,6 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
             "stop",
             "pause",
             "resume",
-            "replan",
             "manual",
             "auto",
             "estop",
@@ -675,6 +694,7 @@ class CloudCommMqttManager private constructor(private val appContext: Context) 
         fun topicHeartbeat(productType: String, deviceId: String) = "device/$productType/$deviceId/heartbeat"
         fun topicStatus(productType: String, deviceId: String) = "device/$productType/$deviceId/status"
         fun topicCmdAck(productType: String, deviceId: String) = "device/$productType/$deviceId/cmd_ack"
+        fun topicParameterAck(productType: String, deviceId: String) = "device/$productType/$deviceId/param_ack"
         fun topicPose(productType: String, deviceId: String) = "device/$productType/$deviceId/pose"
         fun topicCmd(productType: String, deviceId: String) = "device/$productType/$deviceId/cmd"
         fun topicRemote(productType: String, deviceId: String) = "device/$productType/$deviceId/remote"

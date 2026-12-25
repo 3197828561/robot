@@ -25,7 +25,7 @@
 
 ## 开发基线
 
-- 当前新功能分支：`feature/2026-12-24-app-protocol-update`，源自 `develop@3fbc7ff`；`main` 与 `develop` 同步基线均为 `3fbc7ff`。
+- 当前新功能分支：`feature/2026-12-24-app-cloud-protocol-update`，源自 `develop@3fbc7ff`；`main` 与 `develop` 同步基线均为 `3fbc7ff`。
 - 新需求为 `docs/requirements/26.12.22_app_update_guide.md`，本轮仅纳入原文及范围说明，未实现新功能。
 - 长期分支：`develop` 与 `main`；本轮按负责人要求将既有最新实现同步至两条主线；
 - 整理前 App 基线：`91c865f`；本轮包含已验证的登录 422 提示修正；
@@ -90,3 +90,5 @@
 - 本轮正式化代码提交为 `a16e51d`，变更前回退点为 `5ee999f`；
 - 已发布 App 回退时，使用旧代码重新构建，并设置更大的 `versionCode`；
 - JKS 和真实凭据不进入 Git。
+
+本轮已获授权开始 P0–P3 协同实现，当前进度以 [逐条验收台账](changes/2026-12-24-protocol-acceptance.md) 为准；此前“暂不实现”为上一轮范围。

@@ -301,7 +301,7 @@ class MqttModelsParseTest {
             missionId = "mission-child",
             rootMissionId = "mission-root"
         )
-        listOf("stop", "pause", "resume", "replan").forEach { command ->
+        listOf("stop", "pause", "resume").forEach { command ->
             val prepared = CommandPayloadFactory.create(
                 version = "1.0",
                 cmdId = "cmd_${command}_000001",

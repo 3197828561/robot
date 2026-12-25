@@ -208,7 +208,7 @@ class ManualControlPolicyTest {
         assertFalse(running.canStart)
         assertTrue(running.canStop)
         assertTrue(running.canPause)
-        assertTrue(running.canReplan)
+        assertFalse(running.canReplan)
         assertFalse(running.canResume)
 
         val paused = MissionControlPolicy.compute(
@@ -374,7 +374,7 @@ class ManualControlPolicyTest {
             )
         )
         assertEquals(
-            "任务已中断，正在执行内部动作（低电量）",
+            "根任务已挂起，正在执行回充等子任务（低电量）",
             MissionStatusDisplay.text(
                 runState = "running",
                 safetyState = "normal",

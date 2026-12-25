@@ -3,7 +3,7 @@
 ## 需求与分支
 
 - 原文：`docs/requirements/26.12.22_app_update_guide.md`，正文日期 2026-12-18，保留用户提供内容不改写。
-- 分支：`feature/2026-12-24-app-protocol-update`。
+- 分支：`feature/2026-12-24-app-cloud-protocol-update`。
 - 起点：`develop@3fbc7ff`，与本轮同步后的 `main` 一致。
 - 本轮仅完成分支整理和需求纳入，不实现 P0–P3 功能。
 
@@ -34,3 +34,5 @@
 - 执行 testDebugUnitTest、lintDebug、assembleDebug。
 - 按原文第 6 节完成 P0/P1/P2 联调检查，保存 App、MQTT、Cloud、Robot 对应证据。
 - 当前基线已通过本地三项检查，不代表新增功能或实机验收通过。
+
+本轮已获授权开始 P0–P3 协同实现，当前进度以 [逐条验收台账](2026-12-24-protocol-acceptance.md) 为准；此前“暂不实现”为上一轮范围。

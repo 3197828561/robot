@@ -60,7 +60,13 @@ data class StatusMessage(
     val rk3588CpuTemperatureCelsius: Double? = null,
     val totalCurrentAmpere: Double? = null,
     val rollDeg: Double? = null,
-    val panelTiltDeg: Double? = null
+    val panelTiltDeg: Double? = null,
+    val rootTaskKind: String? = null,
+    val fcuConnected: Boolean? = null,
+    val fcuFaultCode: Int? = null,
+    val workflowStep: String? = null,
+    val interruptible: Boolean? = null,
+    val garageError: String? = null
 )
 
 data class ParsedStatusMessage(
@@ -233,14 +239,16 @@ data class CoverageCommandParams(
     val useCurrentPose: Boolean,
     val start: CoverageStart? = null,
     val targetBlockIds: List<Long>,
-    val globalPlan: Boolean = true
+    val globalPlan: Boolean = true,
+    val startInGarage: Boolean? = null
 )
 
 data class CoverageTaskSelection(
     val useCurrentPose: Boolean,
     val start: CoverageStart?,
     val targetBlockIds: List<Long>,
-    val globalPlan: Boolean
+    val globalPlan: Boolean,
+    val startInGarage: Boolean = false
 )
 
 data class MissionState(
@@ -260,19 +268,20 @@ data class MissionState(
     val errorCode: Int? = null,
     val errorRetryable: Boolean? = null,
     val errorSource: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val rootTaskKind: String? = null,
+    val fcuConnected: Boolean? = null,
+    val fcuFaultCode: Int? = null,
+    val workflowStep: String? = null,
+    val interruptible: Boolean? = null,
+    val garageError: String? = null
 ) {
     /** V4 目标任务命令始终操作用户根任务；旧 Robot 无该字段时回退当前任务。 */
     val controlMissionId: String?
         get() = rootMissionId?.takeIf { it.isNotBlank() }
             ?: missionId?.takeIf { it.isNotBlank() }
 
-    /** 当前协议只开放 coverage，因此出现根任务 ID 时根任务类型可确定为 coverage。 */
-    val rootTaskKind: String?
-        get() = when {
-            !rootMissionId.isNullOrBlank() -> "coverage"
-            else -> taskKind
-        }
+
 }
 
 data class RemoteMessage(
