@@ -27,8 +27,12 @@ class ParameterActivity : AppCompatActivity() {
             setPadding(pad, pad, pad, pad)
         }
         val scroll = ScrollView(this).apply { addView(form) }
-        setContentView(scroll)
-        scroll.applySystemBarPadding()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        setContentView(root)
+        root.applySystemBarPadding()
         fun button(label: String) = MaterialButton(this).apply { text = label; form.addView(this) }
         button("返回设备控制").setOnClickListener { finish() }
         form.addView(TextView(this).apply { text = "设备参数\n勾选需要修改的项目后保存。需要重启的参数会单独提示，请在安全停机后安排重启。"; textSize = 18f })
@@ -42,7 +46,13 @@ class ParameterActivity : AppCompatActivity() {
         val retry = button("重试原请求")
         val summary = TextView(this).apply { textSize = 16f; form.addView(this) }
         val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; form.addView(this) }
-        val save = button("保存选中参数")
+        val save = MaterialButton(this).apply {
+            text = "保存选中参数"
+            val margin = (16 * resources.displayMetrics.density).toInt()
+            root.addView(this, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(margin, 0, margin, margin) })
+        }
         var rendered: ParameterAck? = null
         fun querySelectedNode() {
             val node = nodes[selector.selectedItemPosition]
@@ -104,9 +114,16 @@ class ParameterActivity : AppCompatActivity() {
                         if (failure) setTextColor(Color.rgb(180, 30, 30))
                         setPadding(0, 24, 0, 8)
                     })
-                    val checked = MaterialCheckBox(this).apply { text = "修改此参数"; isEnabled = model.canConfigure; rows.addView(this) }
+                    val checked = MaterialCheckBox(this).apply {
+                        text = "修改此参数"
+                        contentDescription = "修改" + spec.label
+                        tag = "select:" + spec.name
+                        isEnabled = model.canConfigure
+                        rows.addView(this)
+                    }
                     val wrapper = TextInputLayout(this).apply { hint = "新值（" + spec.type + "）" }
                     val input = TextInputEditText(this).apply {
+                        tag = spec.name
                         isEnabled = model.canConfigure
                         val initial = value.configuredValue ?: value.requestedValue
                         setText(if (spec.type == "string" && initial?.isJsonPrimitive == true) initial.asString else initial?.toString().orEmpty())

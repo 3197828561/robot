@@ -3,7 +3,7 @@
 ## 2026-12-22 参数协议模拟与回归
 
 新增 `parameter_simulator.py` 与 `parameter-schema.json`，覆盖指南中的 27 个受管参数。
-模拟值是测试初值，不代表真实机器人的配置。模拟器仅接受 `sim_` 开头的设备 ID。
+模拟值是测试初值，不代表真实机器人的配置。模拟器仅接受 `<productType>_sim_` 开头的设备 ID（例如 `crawler_sim_parameters`）。
 
 ```powershell
 python -m unittest discover -s tools/robot-sim -p "test_parameter*.py" -v
@@ -21,7 +21,7 @@ python -m unittest discover -s tools/robot-sim -p "test_parameter*.py" -v
 python tools/robot-sim/parameter_simulator.py --mqtt-config .local-tools/config/sim-mqtt.json --seconds 300 --drop-first-set-ack
 ```
 
-配置格式为 `{"mqtt":{"host":"127.0.0.1","port":18884,"deviceId":"sim_parameters","productType":"crawler"}}`；
+配置格式为 `{"mqtt":{"host":"127.0.0.1","port":18884,"deviceId":"crawler_sim_parameters","productType":"crawler"}}`；
 需要鉴权时添加 `username`、`password`，不要提交真实配置。该模拟器还使用隔离设备下的
 `_sim_ready` 主题确认订阅就绪；不要为此扩大生产 Robot/App 账号权限。
 不传 `--mqtt-config` 时，逐行读取标准输入 JSON 并输出 `param_ack` JSON。

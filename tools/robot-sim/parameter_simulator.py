@@ -36,9 +36,9 @@ def valid_value(kind, value):
 
 
 class ParameterRobot:
-    def __init__(self, device_id="sim_parameters", product_type="crawler", schema=None, state_path=None):
-        if not device_id.startswith("sim_"):
-            raise ValueError("Use an isolated sim_ device; production device IDs are forbidden")
+    def __init__(self, device_id="crawler_sim_parameters", product_type="crawler", schema=None, state_path=None):
+        if not device_id.startswith(product_type + "_sim_"):
+            raise ValueError("Use an isolated product_sim_ device; production device IDs are forbidden")
         self.device_id, self.product_type = device_id, product_type
         specs = schema if schema is not None else json.loads(Path(__file__).with_name("parameter-schema.json").read_text(encoding="utf-8"))
         self.schema = {(s["nodeName"], s["parameterName"]): s for s in specs}
@@ -168,9 +168,9 @@ class ParameterRobot:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--device-id", default="sim_parameters")
+    parser.add_argument("--device-id", default="crawler_sim_parameters")
     parser.add_argument("--state", help="Optional local simulation state file")
-    parser.add_argument("--mqtt-config", help="Explicit ignored JSON config with mqtt host/port/user/password and sim_ deviceId")
+    parser.add_argument("--mqtt-config", help="Explicit ignored JSON config with mqtt host/port/user/password and product_sim_ deviceId")
     parser.add_argument("--mosquitto-dir", default=os.getenv("MOSQUITTO_DIR", "C:/Program Files/Mosquitto"))
     parser.add_argument("--seconds", type=int, default=60, help="Bounded MQTT session duration")
     parser.add_argument("--drop-first-set-ack", action="store_true", help="Simulate a lost reply; retransmissions still get cached ACK")

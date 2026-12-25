@@ -13,7 +13,7 @@ class ParameterSimulationTest(unittest.TestCase):
 
     def request(self, action, params):
         self.serial += 1
-        return json.dumps(dict(version="1.0", deviceId="sim_parameters", productType="crawler",
+        return json.dumps(dict(version="1.0", deviceId="crawler_sim_parameters", productType="crawler",
                                timestamp=timestamp(), reqId=str(self.serial), action=action, params=params))
 
     def update(self, name, value, kind="double"):
@@ -94,7 +94,7 @@ class ParameterSimulationTest(unittest.TestCase):
         payload = json.loads(self.request("get", dict(nodeName="/mission_planner")))
         payload["deviceId"] = "other"
         self.assertEqual("DEVICE_MISMATCH", self.robot.handle(json.dumps(payload))["errorCode"])
-        payload["deviceId"] = "sim_parameters"
+        payload["deviceId"] = "crawler_sim_parameters"
         payload["unexpected"] = True
         self.assertEqual("INVALID_PAYLOAD", self.robot.handle(json.dumps(payload))["errorCode"])
 

@@ -11,6 +11,6 @@ class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.robot.solar", ctx.packageName)
+        assertEquals(BuildConfig.APPLICATION_ID, ctx.packageName)
     }
 }

@@ -28,8 +28,8 @@ class ParameterMqttTest(unittest.TestCase):
                 sock.bind(("127.0.0.1", 0))
                 port = sock.getsockname()[1]
             (root/"broker.conf").write_text(f"listener {port} 127.0.0.1\nallow_anonymous true\npersistence false\n")
-            (root/"mqtt.json").write_text(json.dumps({"mqtt": dict(host="127.0.0.1", port=port, deviceId="sim_parameters", productType="crawler")}))
-            prefix = "device/crawler/sim_parameters"
+            (root/"mqtt.json").write_text(json.dumps({"mqtt": dict(host="127.0.0.1", port=port, deviceId="crawler_sim_parameters", productType="crawler")}))
+            prefix = "device/crawler/crawler_sim_parameters"
             def spawn(args, **options):
                 options.setdefault("stderr", subprocess.DEVNULL)
                 proc = subprocess.Popen(args, **options)
@@ -79,7 +79,7 @@ class ParameterMqttTest(unittest.TestCase):
                             self.assertEqual(["1", "0"], message[:2])
                             return json.loads(message[3])
                     return None
-                request = dict(version="1.0", deviceId="sim_parameters", productType="crawler", timestamp=timestamp(),
+                request = dict(version="1.0", deviceId="crawler_sim_parameters", productType="crawler", timestamp=timestamp(),
                                reqId="transport_set_1", action="set", params={"updates": [dict(nodeName="/mission_planner",
                                parameterName="travel_speed_mps", type="double", value=.3)]})
                 payload = json.dumps(request)
