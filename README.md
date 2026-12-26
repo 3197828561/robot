@@ -112,7 +112,7 @@ ANDROID_KEY_PASSWORD=replace-me
 ```powershell
 .\tools\configure-distribution-secrets.ps1
 # 在 GitHub Actions 的 Build and publish Android App 页面，显式选择分支和 debug/test 渠道。
-# 旧 publish-test-app.ps1 默认分支已删除，含过时等待/下载流程，暂不使用。
+# tools/publish-test-app.ps1 默认 develop，需已登录 GitHub CLI；下载后核对版本和固定签名。
 ```
 
 渠道修正、当前线上版本和新版需求差距见 [系统审查](docs/changes/2026-12-24-channel-and-system-review.md)。
