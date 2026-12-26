@@ -7,7 +7,7 @@
 
 ## 当前需求基线
 
-- 新一轮开发分支：`feature/2026-12-24-app-cloud-protocol-update`，从已同步的 `develop` 创建。
+- 新一轮开发分支：`feature/2026-12-26-app-update`，从已同步的 `develop` 创建。
 - 新需求：[2026-12 App 配合改造指南](docs/requirements/26.12.22_app_update_guide.md)。本轮仅纳入需求，尚未实现；开发范围见 [本轮开发说明](docs/changes/2026-12-24-app-protocol-update.md)。
 - 以下是既有实现基线，新指南覆盖的行为需在本轮功能开发中迁移：
 - 基础 UI、账号、设备和通用接口：V3 未被后续覆盖的部分；
