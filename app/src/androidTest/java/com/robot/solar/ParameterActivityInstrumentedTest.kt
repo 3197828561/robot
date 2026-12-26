@@ -31,9 +31,11 @@ class ParameterActivityInstrumentedTest {
     private val context = instrumentation.targetContext
     private val mqtt by lazy { CloudCommMqttManager.getInstance(context) }
     private var activity: ParameterActivity? = null
+    private var configured = false
 
     @Before fun setUp() {
         assumeTrue("Requires isolated local broker", BuildConfig.MQTT_HOST == "10.0.2.2")
+        configured = true
         context.getSharedPreferences("solar_session", Context.MODE_PRIVATE).edit().clear()
             .putString("token", "instrumented-test-token")
             .putString("device_id", "crawler_sim_parameters")
@@ -46,8 +48,44 @@ class ParameterActivityInstrumentedTest {
     }
 
     @After fun tearDown() {
+        if (!configured) return
         instrumentation.runOnMainSync { activity?.finish(); mqtt.shutdown() }
         context.getSharedPreferences("solar_session", Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    @Test fun restartAndRejectedValuesRemainVisibleAfterRetry() {
+        val oldId = mqtt.parameterAck.value?.reqId
+        await(mqtt.parameterAck, { it?.action == "get" && it.reqId != oldId }) {
+            activity = instrumentation.startActivitySync(Intent(context, ParameterActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ParameterActivity
+        }
+        lateinit var model: ParameterViewModel
+        instrumentation.runOnMainSync { model = ViewModelProvider(activity!!)[ParameterViewModel::class.java] }
+        for ((name, value, result) in listOf(
+            Triple("garage.enabled", "true", "PENDING_RESTART"),
+            Triple("travel_speed_mps", "99", "REJECTED")
+        )) {
+            if (name == "travel_speed_mps") {
+                val prior = mqtt.parameterAck.value?.reqId
+                await(mqtt.parameterAck, { it?.action == "get" && it.reqId != prior }) {
+                    onView(withText("读取配置与运行值")).perform(scrollTo(), click())
+                }
+            }
+            onView(withTagValue(equalTo("select:$name"))).perform(scrollTo(), click())
+            onView(withTagValue(equalTo(name))).perform(scrollTo(), replaceText(value), closeSoftKeyboard())
+            await(model.state, { it.retry }) {
+                onView(withText("保存选中参数")).perform(click())
+                onView(withText("保存")).perform(click())
+            }
+            val prior = mqtt.parameterAck.value?.reqId
+            await(mqtt.parameterAck, { it?.action == "set" && it.reqId != prior }) {
+                onView(withText("重试原请求")).perform(scrollTo(), click())
+            }
+            onView(allOf(withText(containsString(name)), withText(containsString(result))))
+                .perform(scrollTo()).check(matches(isDisplayed()))
+            onView(withTagValue(equalTo(name))).check(matches(withText(value)))
+            onView(withText("保存选中参数")).check(matches(isEnabled()))
+        }
     }
 
     private fun <T> await(source: LiveData<T>, predicate: (T) -> Boolean, action: () -> Unit) {

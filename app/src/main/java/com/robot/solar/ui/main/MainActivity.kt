@@ -560,18 +560,21 @@ class MainActivity : AppCompatActivity() {
                 android.R.color.holo_red_dark else com.robot.solar.R.color.control_nav_inactive
         ))
 
+        val visiblePose = currentPose?.takeIf { pose ->
+            deviceOnline && currentMapState.pvMap?.let { mapParser.resolvePose(it, pose) } != null
+        }
         binding.tvStatusMapSummary.text = listOf(
             if (currentMapState.mapId != null) {
                 "当前地图：编号 ${currentMapState.mapId} · 版本 ${currentMapState.mapVersion ?: "未知"}"
             } else {
                 "当前地图：尚未同步"
             },
-            if (deviceOnline && currentPose != null) {
-                "机器人位置：区域 ${currentPose?.blockId ?: "未知"} · 单元 ${currentPose?.cellId ?: "未知"}"
+            if (visiblePose != null) {
+                "机器人位置：区域 ${visiblePose.blockId ?: "未知"} · 单元 ${visiblePose.cellId ?: "未知"}"
             } else {
                 "机器人位置：暂无实时定位"
             },
-            "机器人朝向：${currentPose?.let {
+            "机器人朝向：${visiblePose?.let {
                 ProtocolDisplayText.mapHeading(it.headingCode, it.heading)
             } ?: "暂无数据"}"
         ).joinToString("\n")

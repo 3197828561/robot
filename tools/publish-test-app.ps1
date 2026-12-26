@@ -1,6 +1,6 @@
-param(
+﻿param(
     [string]$Repository = "3197828561/robot",
-    [string]$Branch = "feature/app-update-channel"
+    [string]$Branch = "develop"
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,7 +10,6 @@ $installedGh = Join-Path $env:ProgramFiles "GitHub CLI\gh.exe"
 $gh = if (Test-Path $projectGh) { $projectGh } elseif (Test-Path $installedGh) { $installedGh } else { (Get-Command gh -ErrorAction SilentlyContinue).Source }
 $signingPath = Join-Path $repoRoot ".local-tools\signing\release-signing-secrets.env"
 $keystorePath = Join-Path $repoRoot ".local-tools\signing\robot-release.jks"
-$distributionPath = Join-Path $repoRoot ".local-tools\config\distribution-secrets.env"
 $localPropertiesPath = Join-Path $repoRoot "local.properties"
 $verificationDirectory = Join-Path $repoRoot ".local-tools\verification"
 $apkPath = Join-Path $verificationDirectory "latest-test.apk"
@@ -27,7 +26,7 @@ function Read-EnvFile([string]$Path) {
 }
 
 if (!$gh) { throw "缺少 GitHub CLI。" }
-foreach ($path in $gh, $signingPath, $keystorePath, $distributionPath) {
+foreach ($path in $gh, $signingPath, $keystorePath) {
     if (!(Test-Path -LiteralPath $path)) { throw "发布验证缺少文件：$path" }
 }
 & $gh auth status --hostname github.com *> $null
@@ -54,13 +53,14 @@ if (!$run) { throw "未找到刚触发的 GitHub Actions 运行。" }
 Write-Host "GitHub Actions run $($run.databaseId) 已触发，等待测试、签名和上传完成。"
 & $gh run watch $run.databaseId --repo $Repository --exit-status
 if ($LASTEXITCODE -ne 0) { throw "GitHub Actions 发布失败，请查看 run $($run.databaseId)。" }
+$completedRun = & $gh run view $run.databaseId --repo $Repository --json headSha,number | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$completedRun.headSha -or !$completedRun.number) {
+    throw "无法读取本次运行的提交和构建编号。"
+}
 
-$distribution = Read-EnvFile $distributionPath
 New-Item -ItemType Directory -Force -Path $verificationDirectory | Out-Null
-$basicBytes = [Text.Encoding]::UTF8.GetBytes("$($distribution.APP_DOWNLOAD_USERNAME):$($distribution.APP_DOWNLOAD_PASSWORD)")
-$headers = @{ Authorization = "Basic $([Convert]::ToBase64String($basicBytes))" }
 Invoke-WebRequest -Uri "https://47.103.157.213/downloads/app/test" `
-    -Headers $headers -OutFile $apkPath -UseBasicParsing
+    -OutFile $apkPath -UseBasicParsing
 
 $localProperties = Read-EnvFile $localPropertiesPath
 $localSdk = $localProperties["sdk.dir"]
@@ -73,6 +73,19 @@ $buildTools = Get-ChildItem -LiteralPath (Join-Path $sdkDirectory "build-tools")
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 $apkSigner = Join-Path $buildTools.FullName "apksigner.bat"
 if (!(Test-Path $apkSigner)) { throw "未找到 apksigner。" }
+$aapt = Join-Path $buildTools.FullName "aapt.exe"
+if (!(Test-Path $aapt)) { throw "未找到 aapt，无法核对下载 APK 的渠道和版本。" }
+$badging = & $aapt dump badging $apkPath 2>&1
+if ($LASTEXITCODE -ne 0) { throw "无法读取下载 APK 的版本信息。" }
+$packageLine = $badging | Where-Object { $_ -match '^package:' } | Select-Object -First 1
+if ($packageLine -notmatch "name='com\.robot\.solar' versionCode='(?<code>\d+)' versionName='(?<name>[^']+)'") {
+    throw "下载文件不是预期的 Test App 包。"
+}
+$expectedCode = 100000 + [int]$completedRun.number
+$expectedName = "1.3.$($completedRun.number)-test+$($completedRun.headSha.Substring(0, 8))"
+if ([int]$matches.code -ne $expectedCode -or $matches.name -ne $expectedName) {
+    throw "下载包与本次构建版本/提交不一致，不能标记发布验证通过。"
+}
 
 $javaHome = $env:JAVA_HOME
 if (!$javaHome -or !(Test-Path -LiteralPath (Join-Path $javaHome "bin\keytool.exe"))) {
@@ -112,4 +125,4 @@ try {
     $storePassword = $null
 }
 
-Write-Host "发布链路验证通过：GitHub Actions、HTTPS 上传、鉴权下载、APK 签名证书一致。"
+Write-Host "发布链路验证通过：GitHub Actions、HTTPS 上传、下载包版本/提交及 APK 签名证书一致。"

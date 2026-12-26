@@ -132,6 +132,25 @@ class MapSyncManagerTest {
     private fun temporaryDirectory(): File =
         Files.createTempDirectory("map-sync-test").toFile().apply { deleteOnExit() }
 
+    @Test fun changedVersionRejectsTruncationThenRecoversAndReusesValidatedCache() = runBlocking {
+        val directory = temporaryDirectory()
+        val original = validMapBytes(2, 1)
+        MapSyncManager(directory, FakeApiService(currentFor(original, 2, 1), original)).sync("crawler", "crawler_1")
+        val updated = validMapBytes(2, 2)
+        val current = currentFor(updated, 2, 2)
+        val failed = runCatching {
+            MapSyncManager(directory, FakeApiService(current, updated.copyOf(updated.size - 1)))
+                .sync("crawler", "crawler_1")
+        }
+        assertTrue(failed.exceptionOrNull() is MapSyncException)
+        val api = FakeApiService(current, updated)
+        val manager = MapSyncManager(directory, api)
+        assertEquals(2L, manager.sync("crawler", "crawler_1").pvMap.version)
+        assertEquals(MapSyncSource.CACHE, manager.sync("crawler", "crawler_1").source)
+        assertEquals(1, api.contentCalls)
+        assertTrue(manager.cacheFileFor("crawler", "crawler_1", 2, 1).exists())
+    }
+
     private fun currentFor(bytes: ByteArray, mapId: Long, version: Long): CurrentMapResponse =
         CurrentMapResponse(
             productType = "crawler",

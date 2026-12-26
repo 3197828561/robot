@@ -43,13 +43,21 @@ allow_anonymous true
 persistence false
 ```
 
+在另一个终端启动合成地图 HTTP 服务（仅监听本机，最长运行 30 分钟）：
+
+```powershell
+python tools/robot-sim/http_map_fixture.py --seconds 1800
+```
+
 启动独立 Android 模拟器后，在 robot 根目录执行：
 
 ```powershell
 ./tools/run-gradle.ps1 connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.robot.solar.MissionWorkflowInstrumentedTest' '-Papi.base.url=http://10.0.2.2:18080/api/' '-Pmqtt.host=10.0.2.2' '-Pmqtt.port=18884' '-Pmqtt.username=sim_app' '-Pmqtt.password=simulation-only'
 ```
 
-本测试不需要运行参数 Python 模拟器，HTTP 使用不可用的本地测试地址以隔离生产服务。
+本测试不需要运行参数 Python 模拟器，HTTP 使用本地合成地图服务以隔离生产服务。
+表单测试验证重规划与普通清扫的输入一致性，以及车库清扫、点到点和回充报文；
+输入一致性仅证明符合复用条件，不代表已在真实 Robot 上执行规划缓存命中。
 测试包使用本地端点，不能作为发布包；交付前必须使用正常配置重新构建。
 
 本目录保留三个单一职责的测试入口。它们默认读取仓库内被忽略的

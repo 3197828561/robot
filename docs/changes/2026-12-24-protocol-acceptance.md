@@ -4,12 +4,12 @@
 
 | 指南 | 验收项 | 当前状态 |
 | --- | --- | --- |
-| 1.1 / 6 P0 | start/taskKind=replan，无 startInGarage，空闲门禁，完成状态与缓存复用 | 报文/门禁单测通过；MQTT succeeded 驱动完成文案通过；任务表单实际下发及缓存复用模拟待验证 |
+| 1.1 / 6 P0 | start/taskKind=replan，无 startInGarage，空闲门禁，完成状态与缓存复用 | 报文/门禁单测通过；Android 表单实际下发 replan 无 startInGarage，succeeded 文案通过；随后 coverage 的地图/起点/目标顺序/globalPlan 与重规划一致，真实 Robot 缓存命中留待现场验证 |
 | 1.2 | 六字段、未知字段兼容、错误码 8–11 | 单元测试及真实本地 MQTT 驱动的 Android 状态展示通过，兼容未知字段并展示错误码 8–11 |
-| 1.3 | map uint32、唯一目标、完整位姿、白名单 | MissionTaskContract 已实现，单元测试通过；完整场景模拟待执行 |
-| 2.1 | coverage 从车库启动与流程显示 | 待实现/验证 |
-| 2.2 | point_to_point 全字段及交互 | 待实现/验证 |
-| 2.3 | return_to_charge，无站点；根任务与低电子任务区分 | 待实现/验证 |
+| 1.3 | map uint32、唯一目标、完整位姿、白名单 | MissionTaskContract 单元测试通过；Android 使用经 HTTP 大小/摘要校验的合成地图完成任务表单下发 |
+| 2.1 | coverage 从车库启动与流程显示 | Android 实际勾选车库启动后报文 startInGarage=true、useCurrentPose=false、无 start；出库/定位/清扫步骤经 MQTT 展示通过 |
+| 2.2 | point_to_point 全字段及交互 | Android 实际填写六项目标位姿、目标朝向、通行区域和车库起点后报文验证通过；显式起点/非法值由契约单测覆盖 |
+| 2.3 | return_to_charge，无站点；根任务与低电子任务区分 | Android 回充确认后仅发送 taskKind，无站点；MISSION_INVALID_REQUEST 显示车库配置提示；主动回充根任务与挂起根任务下的回充子任务场景已分别验证 |
 | 2.4 | 八种流程步骤、底盘异常高亮、车库错误 | Debug Android 模拟器经真实 MQTT 验证八种步骤、主动回充根任务、断连/故障高亮和车库错误提示；现场行为后续验证 |
 | 3.1 | App/Robot param/param_ack QoS1 非retain ACL及负向隔离 | 已部署，46 项云端隔离模拟发布订阅/负向检查、26 项真实设备订阅权限检查通过；临时模拟规则已移除 |
 | 3.2 | 参数 get、runtime 回读、未知参数和状态 | 模型及真实 MQTT 测试通过；Android 参数页读取/切换节点通过；真实固件回读后续现场验证 |

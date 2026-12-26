@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-publish-${{ github.ref }}
+  group: app-publish-${{ github.ref }}-${{ inputs.channel || (github.ref_type == 'tag' && 'stable' || 'test') }}
   cancel-in-progress: true
 
 jobs:

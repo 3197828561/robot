@@ -75,7 +75,7 @@ android {
         debug {
             buildConfigField("String", "APP_UPDATE_CHANNEL", "\"debug\"")
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            versionNameSuffix = if (appVersionName.contains("-debug")) "" else "-debug"
             resValue("string", "app_name", "光伏机器人调试")
             buildConfigField("boolean", "DEBUG_CONTROL_BYPASS", "true")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
