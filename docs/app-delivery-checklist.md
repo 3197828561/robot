@@ -3,8 +3,8 @@
 本清单用于把一个 App 提交从“代码完成”推进到“测试包可交付”和“三方联调通过”。产品要求
 见 [正式化产品需求](requirements/app-formalization-product-requirements.md)。
 
-当前状态（2026-12-24）：线上 `debug`/`test` 为旧版本 100018/100017，`stable` 尚未发布。主线已按负责人要求同步；新版指南尚未实现，Robot 实机联合证据未齐，不代表稳定发布验收通过。
-渠道修正与差距见 [系统审查](changes/2026-12-24-channel-and-system-review.md)。
+当前状态（2026-12-27）：最新版指南的软件实现、模拟验收、云端配套与 Debug 100023 / Test 100022 发布完成。实机现场验收待开展，stable 尚未发布。
+最新版需求验收见 [逐条验收](changes/2026-12-24-protocol-acceptance.md)。
 
 ## 1. App 开发交付
 
@@ -17,7 +17,7 @@
 | 构建结果 | 单元测试、Lint、Debug APK；发布时增加签名 Release APK |
 | 配置说明 | README 中的 `local.properties`、Windows 环境变量和 `.env` 键名，不包含真实值 |
 | 功能范围 | 本包已完成、未完成和暂不可用功能 |
-| 接口基线 | V3 未覆盖部分、V4.3、V5、V6 |
+| 接口基线 | 26.12.22 最新指南优先；未覆盖部分沿用 V3/V4.3/V5/V6 |
 | 回退点 | 可恢复的 Git 提交；已安装 App 回退使用更高 `versionCode` 重发 |
 | 问题定位 | App 版本、设备编号、时间、页面、操作步骤和去密日志 |
 

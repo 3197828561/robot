@@ -9,7 +9,7 @@
 
 - 新一轮开发分支：`feature/2026-12-26-app-update`，从已同步的 `develop` 创建。
 最新版 `26.12.22_app_update_guide.md` 已完成本轮软件实现、模拟验收和 Debug/Test 发布；详见 [逐条验收台账](docs/changes/2026-12-24-protocol-acceptance.md)。
-- 以下是既有实现基线，新指南覆盖的行为需在本轮功能开发中迁移：
+- 最新指南已覆盖旧协议冲突定义；其余基础能力沿用：
 - 基础 UI、账号、设备和通用接口：V3 未被后续覆盖的部分；
 - 任务命令、根任务和内部子任务：V4.3；
 - 地图上传、激活、查询和缓存：V5 Map V2；
@@ -115,7 +115,7 @@ ANDROID_KEY_PASSWORD=replace-me
 # tools/publish-test-app.ps1 默认 develop，需已登录 GitHub CLI；下载后核对版本和固定签名。
 ```
 
-渠道修正、当前线上版本和新版需求差距见 [系统审查](docs/changes/2026-12-24-channel-and-system-review.md)。
+当前发布与新版需求验收见 [逐条验收](docs/changes/2026-12-24-protocol-acceptance.md)。
 本地 Debug 构建不会上传云端；分发包需保持固定签名和递增 versionCode。
 
 `configure-distribution-secrets.ps1` 会在忽略目录生成
