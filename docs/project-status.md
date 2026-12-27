@@ -17,3 +17,5 @@
 验收：[逐条台账](changes/2026-12-24-protocol-acceptance.md)。
 交付：[当日记录](../history/2026-12-26-app-cloud-protocol-update.md)。
 回退源码 `bf58d89`，回退 APK 必须增加 versionCode。
+
+本地 Debug/Test 默认版本已按 app-versions.properties 对齐当前发布版本；CI 显式版本参数优先。仅版本配置修改，云端 APK 不重新发布。

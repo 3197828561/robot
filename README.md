@@ -187,3 +187,11 @@ APP_DOWNLOAD_PASSWORD=replace-me
 开发者从 `develop` 创建 `feature/<topic>`，推送后只运行 CI；通过评审和联调后以 PR 合入
 `develop`，由 `develop` 自动发布 test。稳定版本从 `main` 上已包含的提交创建 `v*` 标签；
 debug 仅允许手动发布。禁止直接在功能分支生成 stable。
+
+## 本地构建与发布版本
+
+本地默认版本由 robot 根目录 `app-versions.properties` 按渠道记录：Debug 为 `1.3.23-debug+13e2ab0d`（100023），Release 默认 Test 为 `1.3.22-test+13e2ab0d`（100022）。Android Studio 同步 Gradle 后选择对应 Build Variant 再构建，不再使用旧的 1.2.0 / 3 默认值。
+
+CI 发布仍通过 app.version.code/name 显式注入递增版本；每次成功发布并核验后，应把对应渠道元数据回写此文件并同步主线。单纯同步发布基线不得再次发布 APK；本次同步提交使用 `[skip ci]` 避免触发 develop 自动发布循环。
+
+版本一致不代表 APK 字节完全一致。本地运行配置、签名和构建来源仍需分别核验；BuildConfig 的本地提交标识仍可为 local，不伪装成发布流水线构建。要使用与云端完全相同的安装包，应下载对应渠道 APK。Android Studio 未配置固定签名时不能保证与发布包互相覆盖安装。

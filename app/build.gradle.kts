@@ -20,8 +20,14 @@ fun prop(key: String, default: String): String =
 
 val releaseUpdateChannel = prop("app.update.channel", "test")
 
-val appVersionCode = prop("app.version.code", "3").toInt()
-val appVersionName = prop("app.version.name", "1.2.0")
+val publishedVersions = Properties().apply {
+    rootProject.file("app-versions.properties").inputStream().use { load(it) }
+}
+fun channelVersion(channel: String, field: String): String {
+    val value = prop("app.version.$field", publishedVersions.getProperty("$channel.version.$field", ""))
+    check(value.isNotBlank()) { "Supply app.version.$field for channel $channel" }
+    return value
+}
 val apiBaseUrl = prop("api.base.url", "http://10.0.2.2/api")
 val releaseKeystoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
     ?: localProperties.getProperty("android.keystore.file")
@@ -44,8 +50,6 @@ android {
         applicationId = "com.robot.solar"
         minSdk = 26
         targetSdk = 35
-        versionCode = appVersionCode
-        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -75,7 +79,6 @@ android {
         debug {
             buildConfigField("String", "APP_UPDATE_CHANNEL", "\"debug\"")
             applicationIdSuffix = ".debug"
-            versionNameSuffix = if (appVersionName.contains("-debug")) "" else "-debug"
             resValue("string", "app_name", "光伏机器人调试")
             buildConfigField("boolean", "DEBUG_CONTROL_BYPASS", "true")
             manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -110,6 +113,17 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        val channel = if (variant.buildType == "debug") "debug" else releaseUpdateChannel
+        val name = channelVersion(channel, "name")
+        variant.outputs.forEach { output ->
+            output.versionCode.set(channelVersion(channel, "code").toInt())
+            output.versionName.set(if (channel == "debug" && !name.contains("-debug")) "$name-debug" else name)
+        }
     }
 }
 
