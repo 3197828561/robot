@@ -1,5 +1,7 @@
 package com.robot.solar
 
+import android.graphics.Bitmap
+import java.io.File
 import android.content.Context
 import android.content.Intent
 import android.widget.TextView
@@ -166,6 +168,7 @@ class MissionWorkflowInstrumentedTest {
             Triple("stop", R.id.btnStopRun, "running_child")
         )) {
         status("WAIT_FOR_CHARGE", orchestration = orchestration)
+        revealOnPage(button, R.id.sectionHome)
         onView(withId(button)).perform(click())
         val message = commands.poll(10, TimeUnit.SECONDS)
         assertNotNull("Root command was not sent: $action", message)
@@ -207,13 +210,26 @@ class MissionWorkflowInstrumentedTest {
         }
     }
 
+    private fun captureDialog(name: String, action: String) {
+        onView(withText(action)).check(matches(isCompletelyDisplayed()))
+        onView(withText("取消")).check(matches(isCompletelyDisplayed()))
+        val size = context.resources.configuration.smallestScreenWidthDp
+        val dir = File(context.getExternalFilesDir(null), "ui-acceptance").apply { mkdirs() }
+        instrumentation.uiAutomation.takeScreenshot().let { bitmap ->
+            File(dir, "$size-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+    }
+
     @Test fun taskFormsSendReplanGaragePointAndRechargeContracts() {
         lateinit var model: MainViewModel
         instrumentation.runOnMainSync { model = ViewModelProvider(activity!!)[MainViewModel::class.java] }
         await(model.httpMapV2State, { it.currentResult != null })
         status("", orchestration = "idle")
+        revealOnPage(R.id.btnReplan, R.id.sectionHome)
         onView(withId(R.id.btnReplan)).perform(click())
         onView(withId(R.id.cbStartInGarage)).check(matches(withEffectiveVisibility(Visibility.GONE)))
+        captureDialog("replan-dialog", "开始规划")
         onView(withText("开始规划")).perform(click())
         val replan = command().also { acknowledge(it) }.getJSONObject("params")
         assertEquals("replan", replan.getString("taskKind"))
@@ -224,7 +240,9 @@ class MissionWorkflowInstrumentedTest {
         onView(withText("知道了")).perform(click())
         status("", rootKind = "replan", orchestration = "succeeded")
 
+        revealOnPage(R.id.btnStart, R.id.sectionHome)
         onView(withId(R.id.btnStart)).perform(click())
+        captureDialog("coverage-dialog", "开始任务")
         onView(withText("开始任务")).perform(click())
         val coverage = command().also { acknowledge(it) }.getJSONObject("params")
         assertEquals("coverage", coverage.getString("taskKind"))
@@ -236,8 +254,10 @@ class MissionWorkflowInstrumentedTest {
         onView(withText("知道了")).perform(click())
         status("", orchestration = "idle")
 
+        revealOnPage(R.id.btnStart, R.id.sectionHome)
         onView(withId(R.id.btnStart)).perform(click())
         onView(withId(R.id.cbStartInGarage)).perform(scrollTo(), click())
+        captureDialog("coverage-dialog", "开始任务")
         onView(withText("开始任务")).perform(click())
         val garage = command().also { acknowledge(it) }.getJSONObject("params").getJSONObject("coverage")
         assertTrue(garage.getBoolean("startInGarage"))
@@ -246,7 +266,9 @@ class MissionWorkflowInstrumentedTest {
         onView(withText("知道了")).perform(click())
         status("", orchestration = "idle")
 
+        revealOnPage(R.id.btnPointToPoint, R.id.sectionHome)
         onView(withId(R.id.btnPointToPoint)).perform(click())
+        captureDialog("point-dialog", "开始移动")
         for ((label, value) in listOf("目标区域编号" to "1", "目标光伏板行号" to "0", "目标光伏板列号" to "0",
             "目标板内行号" to "0", "目标板内列号" to "0", "目标朝向（0–3）" to "2")) {
             onView(withHint(label)).perform(scrollTo(), replaceText(value), closeSoftKeyboard())
@@ -266,7 +288,9 @@ class MissionWorkflowInstrumentedTest {
         onView(withText("知道了")).perform(click())
         status("", orchestration = "idle")
 
+        revealOnPage(R.id.btnReturnToCharge, R.id.sectionHome)
         onView(withId(R.id.btnReturnToCharge)).perform(click())
+        captureDialog("recharge-dialog", "开始回充")
         onView(withText("开始回充")).perform(click())
         val recharge = command()
         assertEquals(setOf("taskKind"), recharge.getJSONObject("params").keys().asSequence().toSet())
@@ -319,6 +343,7 @@ class MissionWorkflowInstrumentedTest {
         instrumentation.runOnMainSync { model = ViewModelProvider(activity!!)[MainViewModel::class.java] }
         status("", orchestration = "idle")
         onView(withId(R.id.navRemote)).perform(click())
+        revealOnPage(R.id.btnEnterManualMode, R.id.sectionRemote)
         onView(withId(R.id.btnEnterManualMode)).perform(click())
         val manual = JSONObject(commands.poll(10, TimeUnit.SECONDS)!!.toString())
         assertEquals("manual", manual.getString("cmd"))

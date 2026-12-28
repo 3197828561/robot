@@ -16,8 +16,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/control_top_bar"
-            android:title="关于与版本"
-            android:titleTextColor="@color/control_on_dark"
+            app:title="关于与版本"
+            app:titleTextColor="@color/control_on_dark"
             app:navigationIcon="@android:drawable/ic_menu_close_clear_cancel"
             app:navigationIconTint="@color/control_on_dark" />
 
@@ -39,7 +39,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="光伏机器人远程控制"
+                    android:text="@string/app_name"
                     android:textColor="@color/control_title"
                     android:textSize="22sp"
                     android:textStyle="bold" />

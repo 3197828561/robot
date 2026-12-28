@@ -969,8 +969,16 @@
                     android:layout_marginTop="8dp"
                     android:text="Robot固件升级" />
 
-                <com.google.android.material.button.MaterialButton android:id="@+id/btnParameters" style="?attr/materialButtonOutlinedStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="设备参数" />
-<com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnParameters"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="48dp"
+                    android:text="设备参数" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnAbout"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"

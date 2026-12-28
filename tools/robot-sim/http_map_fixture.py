@@ -1,6 +1,6 @@
 """Bounded loopback HTTP map fixture for Android MQTT mission acceptance.
 
-Only serves the repository's synthetic map to crawler_sim_mission. It does not
+Serves a synthetic map and update-dialog metadata (no APK) on loopback. It does not
 proxy requests, accept uploads or read production credentials.
 """
 import argparse
@@ -32,6 +32,14 @@ def handler(map_bytes):
                 code, body = 200, json.dumps(metadata).encode()
             elif self.path == content_path:
                 code, body = 200, map_bytes
+            elif self.path in ("/api/app-releases/debug/latest", "/api/app-releases/test/latest"):
+                channel = self.path.split("/")[-2]
+                code, body = 200, json.dumps(dict(
+                    channel=channel, versionCode=900000, versionName="UI-acceptance-" + channel,
+                    minSupportedVersionCode=1, mandatory=False, sha256="0" * 64,
+                    fileSizeBytes=1, releaseNotes="Isolated update dialog test; no installable APK.",
+                    gitCommit="simulation", publishedAt="2026-12-27T00:00:00Z",
+                    contentUrl="/isolated-no-apk")).encode()
             else:
                 code, body = 404, b'{"detail":"Isolated map fixture route only"}'
             self.send_response(code)
