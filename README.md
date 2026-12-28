@@ -190,7 +190,7 @@ debug 仅允许手动发布。禁止直接在功能分支生成 stable。
 
 ## 本地构建与发布版本
 
-本地默认版本由 robot 根目录 `app-versions.properties` 按渠道记录：Debug 为 `1.3.23-debug+13e2ab0d`（100023），Release 默认 Test 为 `1.3.22-test+13e2ab0d`（100022）。Android Studio 同步 Gradle 后选择对应 Build Variant 再构建，不再使用旧的 1.2.0 / 3 默认值。
+本地默认版本由 robot 根目录 `app-versions.properties` 按渠道记录：Debug 为 `1.3.25-debug+dca26af4`（100025），Release 默认 Test 为 `1.3.24-test+dca26af4`（100024）。Android Studio 同步 Gradle 后选择对应 Build Variant 再构建，不再使用旧的 1.2.0 / 3 默认值。
 
 CI 发布仍通过 app.version.code/name 显式注入递增版本；每次成功发布并核验后，应把对应渠道元数据回写此文件并同步主线。单纯同步发布基线不得再次发布 APK；本次同步提交使用 `[skip ci]` 避免触发 develop 自动发布循环。
 

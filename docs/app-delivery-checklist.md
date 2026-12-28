@@ -3,7 +3,7 @@
 本清单用于把一个 App 提交从“代码完成”推进到“测试包可交付”和“三方联调通过”。产品要求
 见 [正式化产品需求](requirements/app-formalization-product-requirements.md)。
 
-当前状态（2026-12-27）：最新版指南的软件实现、模拟验收、云端配套与 Debug 100023 / Test 100022 发布完成。实机现场验收待开展，stable 尚未发布。
+当前状态（2026-12-28）：最新版指南的软件实现、模拟验收、云端配套与 Debug 100025 / Test 100024 发布完成。实机现场验收待开展，stable 尚未发布。
 最新版需求验收见 [逐条验收](changes/2026-12-24-protocol-acceptance.md)。
 
 ## 1. App 开发交付

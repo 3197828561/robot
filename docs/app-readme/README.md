@@ -8,8 +8,8 @@
 
 | 渠道 | 包名 | 已发布版本 | 用途 |
 | --- | --- | --- | --- |
-| Debug | com.robot.solar.debug | 1.3.23-debug+13e2ab0d / 100023 | 调试任务，部分任务按钮放宽状态门禁 |
-| Test | com.robot.solar | 1.3.22-test+13e2ab0d / 100022 | 严格业务状态门禁的测试包 |
+| Debug | com.robot.solar.debug | 1.3.25-debug+dca26af4 / 100025 | 调试任务，部分任务按钮放宽状态门禁 |
+| Test | com.robot.solar | 1.3.24-test+dca26af4 / 100024 | 严格业务状态门禁的测试包 |
 
 两包可共存。进入设备列表自动检查本渠道更新，“关于”可手动检查；Debug 只请求 debug，Test 只请求 test。下载后检查大小、SHA-256、包名、版本和签名。已安装当前版本时不会提示更新到同版；本轮未发布 stable。
 
